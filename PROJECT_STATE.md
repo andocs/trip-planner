@@ -7,11 +7,11 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 
 ## 2. Current phase & active slice
 - **Phase:** 3 Revisions (adopted; build phase complete, all work merged to main)
-- **Active slice / milestone:** fix: presence RLS check order (rev-4 merged as PR #49, commit 9567c6e, merge 53ee806). Rev-3 (3a + 3b + 3c) complete and merged (PR #48, commit c1d48a4, merge 6d58dd2). Issue #43 complete (PR #44 19e6ee1, PR #45 99fac5b)
-- **Gate:** none (waiting for CI on the fix PR)
-- **Next action:** Claude opens the fix PR (branch fix/presence-rls-check), watches CI, and asks the user before merging
+- **Active slice / milestone:** PR #50 CI fixes (branch fix/presence-rls-check; presence RLS check order fix, plus a test-only fix to e2e/multi-trip.spec.ts). rev-4 merged as PR #49 (9567c6e, merge 53ee806). Rev-3 complete and merged (PR #48, c1d48a4, merge 6d58dd2). Issue #43 complete (PR #44 19e6ee1, PR #45 99fac5b)
+- **Gate:** waiting for CI on PR #50 after the test fix; then ask the user before merging
+- **Next action:** Claude watches CI on PR #50 and asks the user before merging
 - **User to-do now:** none
-- **Working tree:** rev-4 is merged (main at 53ee806); the presence RLS check fix is on branch fix/presence-rls-check (PR pending)
+- **Working tree:** rev-4 is merged (main at 53ee806); PR #50 (fix/presence-rls-check, c228ddc plus the test fix) is open. Database RLS job passes; browser tests were failing on e2e/multi-trip.spec.ts:85 before the test fix
 
 ## 3. Execution log
 <!-- newest last: - YYYY-MM-DD HH:MM | phase/slice | what happened or was decided | sha -->
@@ -22,6 +22,12 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 - 2026-12-06 --:-- | rev-4 | CI job "Database access rules (local Supabase)" failed on PR #49 (run 47657770424). haiku-git merged anyway because that job is non-blocking per CLAUDE.md; the user was not asked. Cause: the presence live check in scripts/rls-check.ts ran after the invite link was replaced (which removes the viewer); the database function is fine. Earlier runs (#44 to #48) passed | -
 - 2026-12-06 --:-- | rev-4 fix | Fix: presence block moved before regenerate_invite in scripts/rls-check.ts on branch fix/presence-rls-check; PR pending; CI must pass before merge; local check:rls not run (Docker off) | -
 - 2026-12-06 --:-- | process | Rule from now on: haiku-git must not merge a PR when any CI job failed; report it to the user first | -
+- 2026-12-07 --:-- | rev-4 fix | PR #50 CI: "Database access rules (local Supabase)" now passes (confirms the check-order fix); "Browser tests (fake Supabase)" failed on e2e/multi-trip.spec.ts:85 | c228ddc
+- 2026-12-07 --:-- | rev-4 fix | Bisect (repeat-each=10, workers=1, 90 runs each): 6d58dd2 2 failed, df518b3 1 failed, current 3 failed. The test was flaky before rev-3/rev-4 (not a regression). Likely cause: leaving the page while TripShell's effect re-writes the tp-last-trip cookie, which can land after ?latest clears it | -
+- 2026-12-07 --:-- | rev-4 fix | Fix (test-only, added to PR #50): e2e/multi-trip.spec.ts waits for the trip to finish opening before leaving the page; 20/20 serial passes afterwards | -
+- 2026-12-07 --:-- | rev-4 fix | Other flakes seen once each, not reproducible in 15 serial repeats: e2e/itinerary.spec.ts 'Add after Lake walk', e2e/links-photos-map.spec.ts:388 'a day may end on a commute' (both on Backlog as watch items) | -
+- 2026-12-07 --:-- | process | Incident: a Runner bisect using git worktrees with a node_modules junction deleted files in the real node_modules (@dnd-kit, @floating-ui, @hookform); repaired with `npm ci` (lockfile unchanged, git clean). Rule: never use junctions or worktrees sharing node_modules, never Remove-Item under node_modules; bisect by checking out commits in the main tree | -
+- 2026-12-07 --:-- | rev-4 fix | `npm ci` reported 2 npm audit vulnerabilities (1 high, 1 critical); not investigated (on Backlog) | -
 
 ## 4. Open questions
 <!-- - [ ] Q1: ...   resolved: - [x] Q1: ... -> answer -->
@@ -37,7 +43,9 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 - zod on the client (largest remaining bundle lever)
 - Phase 6 loading skeletons for tab switches (mockup not approved)
 - Optional archived-trips RLS migration (not started; RLS refuses edits on archived trips; archived read-only is app-only today). Next free migration number is 37 (36 is presence, applied by the user)
-- rev-4 presence: real Supabase private-channel behaviour untested (fake only); RLS checks and check:real-build not run locally (Docker off); CI RLS job failed on PR #49 (fix pending on fix/presence-rls-check)
+- rev-4 presence: real Supabase private-channel behaviour untested (fake only); RLS checks and check:real-build not run locally (Docker off); CI RLS job failed on PR #49, now passes on PR #50
+- npm audit: `npm ci` reported 2 vulnerabilities (1 high, 1 critical); not investigated
+- Flaky e2e watch items (seen once each, not reproducible in 15 serial repeats): e2e/itinerary.spec.ts 'Add after Lake walk'; e2e/links-photos-map.spec.ts:388 'a day may end on a commute'. e2e/multi-trip.spec.ts:85 was flaky before rev-3/rev-4 (fixed in PR #50)
 - rev-3 screens not yet seen in a browser by Claude: Spend Planned/Paid, place tick and dishes, flight groups
 - e2e/itinerary.spec.ts "Add after Lake walk" hover test flaked once (timed out, then passed)
 
@@ -74,7 +82,7 @@ Source: transcript (falls back to `estimate` with `~` numbers). in = fresh input
 | rev-3b | Entrance fees and food: "Count in planned budget" tick stored in details jsonb (no migration); food dishes list + service charge % in details; budget.ts adds ticked places; fix confirm-gate wording | rev-3 | one at a time, after 3a | complete, merged (PR #48, c1d48a4; confirm-gate wording not changed) | rev/3-planned-and-flights |
 | rev-3c | Flight groups: derive groups by date+from+to in lib/flights.ts (labels Outbound/Transfer/Return); star sets that flight to Planned and the others in the group to Maybe; Fares total counts in-plan statuses only (no migration) | rev-3 | one at a time, after 3b | complete, merged (PR #48, c1d48a4) | rev/3-planned-and-flights |
 | rev-4 | Presence avatars: avatar with a green dot for each other person currently in the trip (viewers included; initials or Google photo; name on hover/tap). Desktop: under the trip card in the rail; phones: next to the trip chip on Home. Supabase Realtime Presence (no table, no migration). Mockup first: Light + Night, 44px targets, no emoji | rev-3 | queued after rev-3; mockup needs approval before coding | complete, merged (PR #49, 9567c6e; merge 53ee806); RLS check order fix pending (see rev-4 fix) | rev/4-presence |
-| rev-4 fix | Presence RLS check: move the presence block before regenerate_invite in scripts/rls-check.ts (CI job "Database access rules" failed on PR #49 because the invite link was replaced first) | rev-4 | one at a time | in progress: PR to open, CI must pass before merge | fix/presence-rls-check |
+| rev-4 fix | Presence RLS check: move the presence block before regenerate_invite in scripts/rls-check.ts (CI job "Database access rules" failed on PR #49 because the invite link was replaced first) | rev-4 | one at a time | in progress: PR #50 open; RLS job passes; browser test fix (multi-trip.spec.ts) awaiting CI; ask the user before merging | fix/presence-rls-check |
 
 ## Decisions & architecture
 - Stack: Next.js 16 (App Router, PPR), Supabase Postgres + Auth + Storage (Singapore), TanStack Query, Tailwind 4, shadcn/ui, Google Maps JS, Vitest, Playwright, PGlite.
