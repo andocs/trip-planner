@@ -23,6 +23,7 @@ import type { Bootstrap } from "@/lib/queries/bootstrap";
 import { Archive } from "lucide-react";
 import { rememberTripCookie } from "@/lib/last-trip";
 import { useArchiveTrip } from "@/lib/queries/trips";
+import { PresenceSync } from "@/components/presence/presence-sync";
 import { useRealtimeSync, useWarmCache } from "@/lib/realtime";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import Link from "next/link";
@@ -188,7 +189,7 @@ function ArchivedBanner({ trip, isOwner }: { trip: Trip; isOwner: boolean }) {
 function RealtimeSync({ tripId }: { tripId: string }) {
   useRealtimeSync(tripId);
   useWarmCache(tripId);
-  return null;
+  return <PresenceSync tripId={tripId} />;
 }
 
 export function PageSkeleton() {

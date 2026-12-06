@@ -559,6 +559,7 @@ export function createFakeSupabase(
   type Binding = { id: number; event: string; table: string; filter?: string };
   let socket: WebSocketRoute | undefined;
   let channel: { topic: string; bindings: Binding[] } | undefined;
+  let presenceTopic: string | undefined;
 
   function onSocket(ws: WebSocketRoute) {
     socket = ws;
@@ -572,7 +573,10 @@ export function createFakeSupabase(
       ];
       const reply = (response: object) =>
         ws.send(JSON.stringify([joinRef, ref, topic, "phx_reply", { status: "ok", response }]));
-      if (event === "phx_join") {
+      if (event === "phx_join" && topic.startsWith("realtime:presence:")) {
+        presenceTopic = topic; // the "who is here" channel: keep it apart from the data channel
+        reply({});
+      } else if (event === "phx_join") {
         const bindings = (payload.config?.postgres_changes ?? []).map((b, i) => ({ ...b, id: 1000 + i }));
         channel = { topic, bindings };
         reply({ postgres_changes: bindings });
@@ -620,9 +624,20 @@ export function createFakeSupabase(
     );
   }
 
+  /** Says who has the trip open right now: a Phoenix `presence_state` on the joined presence channel (replaces the whole list). */
+  function presenceHere(people: { id: string; name: string }[]) {
+    if (!socket || !presenceTopic) throw new Error("presence channel not joined yet");
+    const state = Object.fromEntries(people.map((p) => [p.id, { metas: [{ name: p.name, phx_ref: "1" }] }]));
+    socket.send(JSON.stringify([null, null, presenceTopic, "presence_state", state]));
+  }
+
   return {
     tables,
     storage,
+    presenceHere,
+    get presenceJoined() {
+      return !!presenceTopic;
+    },
     extraTrips,
     /** Another person with a display name (so their votes and comments show a name). */
     addPerson: (id: string, label: string | null) => others.set(id, label),
