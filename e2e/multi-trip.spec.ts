@@ -93,6 +93,9 @@ test("a bare address opens the trip last viewed (also in a new tab); ?latest goe
   await fake.install(tab);
   await tab.goto("/itinerary");
   await expect(tab).toHaveURL(new RegExp(`/t/${OTHER}/itinerary$`));
+  // Let this page finish opening the trip before leaving it: its effect re-writes the "last trip" cookie, and leaving
+  // while that is still pending could write it back right after "?latest" clears it (the test then flaked about 1 run in 10).
+  await expect(tab.getByRole("button", { name: "Switch trip" })).toContainText("Palawan, barkada");
 
   // "Go to my latest trip" forgets the memory: bare addresses mean the trip joined last again
   await tab.goto("/?latest=1");

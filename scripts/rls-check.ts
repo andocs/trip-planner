@@ -627,16 +627,8 @@ async function main() {
         (await owner.from("expenses").select("source_id").eq("id", logged.data!.id).single()).data?.source_id === null,
     );
 
-    const nt = await owner.rpc("regenerate_invite", { p_trip: tripId });
-    check("owner can replace the link", !nt.error && !!nt.data);
-    check(
-      "viewer loses access after the link is replaced",
-      ((await viewer.from("trips").select("id").eq("id", tripId)).data ?? []).length === 0,
-    );
-    check("old link no longer works", !!(await stranger.rpc("join_trip", { p_token: token })).error);
-    check("new link works", !(await stranger.rpc("join_trip", { p_token: nt.data! })).error);
-
     // Migration 36: the "who is here" realtime channel (presence:<trip id>) is for members of that trip only.
+    // (Before the invite link is replaced below: that removes the viewer from the trip.)
     {
       const topic = `presence:${tripId}`;
       const as = (c: unknown) => c as SupabaseClient;
@@ -649,6 +641,15 @@ async function main() {
       const anonCall = await createClient(url, anonKey, { auth: { persistSession: false } }).rpc("can_use_presence", { p_topic: topic });
       check("a visitor with no session cannot run can_use_presence", !!anonCall.error);
     }
+
+    const nt = await owner.rpc("regenerate_invite", { p_trip: tripId });
+    check("owner can replace the link", !nt.error && !!nt.data);
+    check(
+      "viewer loses access after the link is replaced",
+      ((await viewer.from("trips").select("id").eq("id", tripId)).data ?? []).length === 0,
+    );
+    check("old link no longer works", !!(await stranger.rpc("join_trip", { p_token: token })).error);
+    check("new link works", !(await stranger.rpc("join_trip", { p_token: nt.data! })).error);
 
     // Migration 34: several live trips per person, with real GoTrue sessions.
     const second = await owner.rpc("new_trip", { p_name: "Live second trip" });
