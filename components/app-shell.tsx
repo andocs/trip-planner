@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { HereRow } from "@/components/presence/here-row";
 import { TripSwitcher } from "@/components/trips/trip-switcher";
 import { Board } from "@/components/ui/flap-digits";
 import { Sheet } from "@/components/ui/sheet";
@@ -69,13 +70,16 @@ function RailTrip() {
   const face = useTripFace();
   if (!face) return null;
   return (
-    <TripSwitcher mode="menu" className="mb-4 flex w-full items-center gap-3 rounded-2xl bg-surface-2 p-3 text-left transition-colors hover:bg-line">
-      <Board value={face.value} size="sm" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-base leading-tight font-extrabold">{face.name}</span>
-        <span className="text-sm text-fg-muted">{face.caption}</span>
-      </span>
-    </TripSwitcher>
+    <div className="mb-4">
+      <TripSwitcher mode="menu" className="flex w-full items-center gap-3 rounded-2xl bg-surface-2 p-3 text-left transition-colors hover:bg-line">
+        <Board value={face.value} size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-display text-base leading-tight font-extrabold">{face.name}</span>
+          <span className="text-sm text-fg-muted">{face.caption}</span>
+        </span>
+      </TripSwitcher>
+      <HereRow variant="rail" />
+    </div>
   );
 }
 
@@ -84,11 +88,12 @@ function PhoneTrip() {
   const face = useTripFace();
   if (!face) return null;
   return (
-    <div className="mb-3 lg:hidden">
+    <div className="mb-3 flex items-center justify-between gap-3 lg:hidden">
       <TripSwitcher mode="sheet" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-surface py-1 pr-3 pl-1.5 font-bold shadow-card">
         <Board value={face.value} size="sm" />
         <span className="min-w-0 truncate">{face.name}</span>
       </TripSwitcher>
+      <HereRow variant="chip" />
     </div>
   );
 }

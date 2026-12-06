@@ -636,6 +636,20 @@ async function main() {
     check("old link no longer works", !!(await stranger.rpc("join_trip", { p_token: token })).error);
     check("new link works", !(await stranger.rpc("join_trip", { p_token: nt.data! })).error);
 
+    // Migration 36: the "who is here" realtime channel (presence:<trip id>) is for members of that trip only.
+    {
+      const topic = `presence:${tripId}`;
+      const as = (c: unknown) => c as SupabaseClient;
+      check("owner can use the presence channel of its trip", (await as(owner).rpc("can_use_presence", { p_topic: topic })).data === true);
+      check("viewer can use the presence channel of its trip", (await as(viewer).rpc("can_use_presence", { p_topic: topic })).data === true);
+      const out = await as(stranger).rpc("can_use_presence", { p_topic: `presence:${randomUUID()}` });
+      check("a person not on the trip gets false for another trip's presence channel", !out.error && out.data === false);
+      const bad = await as(owner).rpc("can_use_presence", { p_topic: "presence:not-a-uuid" });
+      check("a malformed presence topic gives false, not an error", !bad.error && bad.data === false);
+      const anonCall = await createClient(url, anonKey, { auth: { persistSession: false } }).rpc("can_use_presence", { p_topic: topic });
+      check("a visitor with no session cannot run can_use_presence", !!anonCall.error);
+    }
+
     // Migration 34: several live trips per person, with real GoTrue sessions.
     const second = await owner.rpc("new_trip", { p_name: "Live second trip" });
     check("owner can add a second trip", !second.error && !!second.data);

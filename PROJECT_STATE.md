@@ -7,11 +7,11 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 
 ## 2. Current phase & active slice
 - **Phase:** 3 Revisions (adopted; build phase complete, all work merged to main)
-- **Active slice / milestone:** rev-3 (3a + 3b + 3c, done as ONE slice at the user's request 2026-12-06) built, uncommitted on main: Planned/Paid on expenses (3a), entrance fees and food in the planned budget with dishes and service charge (3b), flight option groups with one pick (3c). Milestone rev-3 (plan and mockup approved 2026-12-06). Issue #43 complete (PR #44 19e6ee1, PR #45 99fac5b)
-- **Gate:** built, awaiting the user's review/approval of rev-3 (a+b+c)
-- **Next action:** user applies migration 35 to production by hand, runs `npm run check:rls` locally (needs `npx supabase start`; RLS checks for expenses.status exist but were NOT run), tries the screens in `npm run dev`, then approves; Claude then commits on branch rev/3-planned-and-flights, pushes, merges
-- **User to-do now:** (1) apply `supabase/migrations/20261206000035_expense_status.sql` to production (additive; rollback `supabase/rollback/rollback_000035.sql`); (2) run `npm run check:rls` locally (needs `npx supabase start`); (3) try in `npm run dev`: Spend (Status Planned/Paid, Planned total up, Spent unchanged); a place sheet with a dish list, service charge and "Count in planned budget"; Flights with a date and route group and "Make this the pick". Not checked visually in a browser yet
-- **Working tree:** uncommitted rev-3 changes on main (migration 35 and rollback untracked; PROJECT_STATE.md modified)
+- **Active slice / milestone:** rev-4 (presence avatars), built, uncommitted on main. Rev-3 (3a + 3b + 3c) complete and merged (PR #48, commit c1d48a4, merge 6d58dd2). Issue #43 complete (PR #44 19e6ee1, PR #45 99fac5b)
+- **Gate:** rev-4 built, waiting for the user's review
+- **Next action:** user applies migration 36 to production by hand (supabase/migrations/20261207000036_presence_channel.sql, additive; rollback supabase/rollback/rollback_000036.sql); runs `npx supabase start`, then `npm run check:rls` and `npm run check:real-build` (touches TripGate and realtime; neither was run, Docker off); tries presence with two accounts; then approves. Claude then commits on branch rev/4-presence, pushes, opens a PR, and merges after the user confirms migration 36
+- **User to-do now:** review rev-4; apply migration 36 to production; run the checks above; try it with two accounts
+- **Working tree:** rev-4 changes uncommitted on main (migration 36 and rollback, components/presence/, lib/presence*.ts, e2e/presence.spec.ts, app-shell, trip-gate, fake-supabase, rls-check, rls_check.sql); PROJECT_STATE.md logged after the build
 
 ## 3. Execution log
 <!-- newest last: - YYYY-MM-DD HH:MM | phase/slice | what happened or was decided | sha -->
@@ -33,6 +33,12 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 - 2026-12-06 --:-- | rev-3c | Built: flight groups by local date + from + to (Outbound/Transfer/Return when 2+ legs), layover pill between group leads, "Make this the pick" (pick = Planned, other Planned/Priced options -> Maybe); Fares total = Planned/Priced/Booked/Done. Boarding-pass look kept | -
 - 2026-12-06 --:-- | rev-3 | Checks: tsc and eslint clean, unit 508 pass, playwright 170 pass / 8 skipped. Fix attempts: 3a used 2, 3c used 1 (test selectors). Not verified visually in a browser; RLS not run (Docker off) | -
 - 2026-12-06 --:-- | rev-3 | Gate: rev-3 (a+b+c) built, waiting for user review; ledger row for rev-3 recorded | -
+- 2026-12-06 --:-- | rev-3 | User confirmed migration 35 applied to production | -
+- 2026-12-06 --:-- | rev-3 | PR #48 (rev/3-planned-and-flights) merged to main; rev-3 (a+b+c) complete (branch commit c1d48a4) | 6d58dd2
+- 2026-12-06 --:-- | rev-4 | Active slice: presence avatars, mockup stage (scout identity and Realtime wiring, then Light + Night mockup for approval); no gate yet | -
+- 2026-12-06 --:-- | rev-4 | User chose the members-only (private channel) option after the mockup (design/mockups/rev4-presence.html, gitignored). Reason: Realtime Presence is channel-level and no realtime.messages policies existed, so anyone with the anon key who knew a trip id could watch who is online | -
+- 2026-12-06 --:-- | rev-4 | Built, uncommitted on main: migration 36 (public.can_use_presence, realtime.messages policies for presence:<tripId> when that table exists); lib/presence.ts, lib/presence-store.ts, components/presence/ (presence-sync mounted by RealtimeSync; tracks only the display name; initials avatars), app-shell rail and Home chip. Not built: Google photo (avatar_url not exposed to the app), custom tooltip (native title used). Checks: tsc and eslint clean, unit 522 pass, playwright 173 pass / 8 skipped. Fix attempts used: 1 (lint). RLS checks written, not run (Docker off) | -
+- 2026-12-06 --:-- | rev-4 | Gate: rev-4 built, waiting for user review; user to apply migration 36 first. Ledger row not recorded: the script had no 'rev-4' mark and printed all-time totals | -
 
 ## 4. Open questions
 <!-- - [ ] Q1: ...   resolved: - [x] Q1: ... -> answer -->
@@ -47,7 +53,10 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 - Sentry needs a DSN
 - zod on the client (largest remaining bundle lever)
 - Phase 6 loading skeletons for tab switches (mockup not approved)
-- Optional archived-trips RLS migration (not started; RLS refuses edits on archived trips; archived read-only is app-only today). Migration 35 is rev-3a, so this would be 36
+- Optional archived-trips RLS migration (not started; RLS refuses edits on archived trips; archived read-only is app-only today). Next free migration number is 37 (36 is presence)
+- rev-4 presence: real Supabase private-channel behaviour untested (fake only); RLS checks and check:real-build not run (Docker off)
+- rev-3 screens not yet seen in a browser by Claude: Spend Planned/Paid, place tick and dishes, flight groups
+- e2e/itinerary.spec.ts "Add after Lake walk" hover test flaked once (timed out, then passed)
 
 ## 5. Token & usage ledger
 Source: transcript (falls back to `estimate` with `~` numbers). in = fresh input + cache writes, cached = cache reads, out = output.
@@ -77,11 +86,11 @@ Source: transcript (falls back to `estimate` with `~` numbers). in = fresh input
 | 6 | Offline cache and realtime keyed by trip id; real-build check with a user on two trips | 4 | sequential | complete, merged (PR #44, 19e6ee1) | feat/multiple-trips |
 | rev-1 | New icons (10 mockups: favicon + side panel logo), wider side panel (w-60 -> w-68), remove outline on Plan Day buttons | none | sequential | complete, merged (PR #46, e5365f9) | rev/1-sun-icon |
 | rev-2 | Theme colour: manifest theme_color and layout themeColor set to #0E6B5C (icon teal); background_color unchanged | none | sequential | complete, merged (PR #47, df518b3) | rev/2-theme-colour |
-| rev-3 | Milestone: planning (3a, 3b, 3c below); mockup design/mockups/rev3-planned-and-flight-groups.html (gitignored; keeps the real boarding-pass look for flights) | none | sequential | plan and mockup approved (2026-12-06) | - |
-| rev-3a | Spend: expenses get status planned/paid (migration 35: expenses.status default 'paid' with column grant; ExpenseSheet segmented switch). Planned total adds planned expenses, but not expenses linked via source_table/source_id (no double count); Spent excludes planned. RLS checks, database.types, backup/export | rev-3 | one at a time; stop for review after build | built with 3b and 3c as one slice, awaiting approval (uncommitted on main) | - |
-| rev-3b | Entrance fees and food: "Count in planned budget" tick stored in details jsonb (no migration); food dishes list + service charge % in details; budget.ts adds ticked places; fix confirm-gate wording | rev-3 | one at a time, after 3a | built with 3a as one slice (confirm-gate wording not changed), awaiting approval | - |
-| rev-3c | Flight groups: derive groups by date+from+to in lib/flights.ts (labels Outbound/Transfer/Return); star sets that flight to Planned and the others in the group to Maybe; Fares total counts in-plan statuses only (no migration) | rev-3 | one at a time, after 3b | built with 3a as one slice, awaiting approval | - |
-| rev-4 | Presence avatars: avatar with a green dot for each other person currently in the trip (viewers included; initials or Google photo; name on hover/tap). Desktop: under the trip card in the rail; phones: next to the trip chip on Home. Supabase Realtime Presence (no table, no migration). Mockup first: Light + Night, 44px targets, no emoji | rev-3 | queued after rev-3; mockup needs approval before coding | queued, mockup not started | - |
+| rev-3 | Milestone: planning (3a, 3b, 3c below); mockup design/mockups/rev3-planned-and-flight-groups.html (gitignored; keeps the real boarding-pass look for flights) | none | sequential | complete, merged (PR #48, c1d48a4; merge 6d58dd2) | rev/3-planned-and-flights |
+| rev-3a | Spend: expenses get status planned/paid (migration 35: expenses.status default 'paid' with column grant; ExpenseSheet segmented switch). Planned total adds planned expenses, but not expenses linked via source_table/source_id (no double count); Spent excludes planned. RLS checks, database.types, backup/export | rev-3 | one at a time; stop for review after build | complete, merged (PR #48, c1d48a4) | rev/3-planned-and-flights |
+| rev-3b | Entrance fees and food: "Count in planned budget" tick stored in details jsonb (no migration); food dishes list + service charge % in details; budget.ts adds ticked places; fix confirm-gate wording | rev-3 | one at a time, after 3a | complete, merged (PR #48, c1d48a4; confirm-gate wording not changed) | rev/3-planned-and-flights |
+| rev-3c | Flight groups: derive groups by date+from+to in lib/flights.ts (labels Outbound/Transfer/Return); star sets that flight to Planned and the others in the group to Maybe; Fares total counts in-plan statuses only (no migration) | rev-3 | one at a time, after 3b | complete, merged (PR #48, c1d48a4) | rev/3-planned-and-flights |
+| rev-4 | Presence avatars: avatar with a green dot for each other person currently in the trip (viewers included; initials or Google photo; name on hover/tap). Desktop: under the trip card in the rail; phones: next to the trip chip on Home. Supabase Realtime Presence (no table, no migration). Mockup first: Light + Night, 44px targets, no emoji | rev-3 | queued after rev-3; mockup needs approval before coding | built, awaiting approval (migration 36 to apply by user; Docker checks not run) | main, uncommitted (planned branch rev/4-presence) |
 
 ## Decisions & architecture
 - Stack: Next.js 16 (App Router, PPR), Supabase Postgres + Auth + Storage (Singapore), TanStack Query, Tailwind 4, shadcn/ui, Google Maps JS, Vitest, Playwright, PGlite.

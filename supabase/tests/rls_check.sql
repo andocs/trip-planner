@@ -1731,6 +1731,66 @@ begin
   exception when insufficient_privilege then null; end;
   reset role;
 
+  -- ============================== migration 36: who is here now (realtime presence channel) ==============================
+  -- owner, editor and viewer of trip_a may use 'presence:<trip_a>'; nobody else; malformed topics are false, never an error
+  foreach t in array array['owner', 'viewer', 'editor'] loop
+    if t = 'editor' then
+      update public.trip_members set role = 'editor', revoked_at = null where trip_id = trip_a and user_id = viewer_u;
+    end if;
+    perform set_config('request.jwt.claims', case t when 'owner' then c_owner else c_viewer end, true);
+    set local role authenticated;
+    checks := checks + 1;
+    select public.can_use_presence('presence:' || trip_a::text) into ok;
+    if ok is distinct from true then failures := failures || format('a %s of the trip could not use its presence channel', t); end if;
+    reset role;
+  end loop;
+  update public.trip_members set role = 'viewer' where trip_id = trip_a and user_id = viewer_u;
+
+  perform set_config('request.jwt.claims', c_stranger, true);
+  set local role authenticated;
+  checks := checks + 1;
+  select public.can_use_presence('presence:' || trip_a::text) into ok;
+  if ok is distinct from false then failures := failures || 'an outsider could use the presence channel of a trip'::text; end if;
+  checks := checks + 1;
+  select public.can_use_presence('presence:' || mt_x::text) into ok;
+  if ok is distinct from false then failures := failures || 'a non-member could use the presence channel of another trip'::text; end if;
+  checks := checks + 1;
+  select public.can_use_presence('presence:' || gen_random_uuid()::text) into ok;
+  if ok is distinct from false then failures := failures || 'an unknown trip id gave a presence channel'::text; end if;
+  reset role;
+
+  -- a member of one trip gets no access to the presence channel of a trip they are not on
+  perform set_config('request.jwt.claims', c_legacy, true);
+  set local role authenticated;
+  checks := checks + 1;
+  select public.can_use_presence('presence:' || trip_a::text) into ok;
+  if ok is distinct from false then failures := failures || 'a member of another trip could use this trips presence channel'::text; end if;
+  reset role;
+
+  perform set_config('request.jwt.claims', c_owner, true);
+  set local role authenticated;
+  foreach t in array array['presence:not-a-uuid', 'trip:' || trip_a::text, 'presence:', '', 'presence:' || trip_a::text || ':x'] loop
+    checks := checks + 1;
+    begin
+      select public.can_use_presence(t) into ok;
+      if ok is distinct from false then failures := failures || format('the malformed topic %L was allowed', t); end if;
+    exception when others then failures := failures || format('the malformed topic %L raised an error: %s', t, sqlerrm); end;
+  end loop;
+  checks := checks + 1;
+  begin
+    select public.can_use_presence(null) into ok;
+    if ok is distinct from false then failures := failures || 'a null topic was allowed'::text; end if;
+  exception when others then failures := failures || format('a null topic raised an error: %s', sqlerrm); end;
+  reset role;
+
+  checks := checks + 1;
+  if has_function_privilege('anon', 'public.can_use_presence(text)', 'execute') then failures := failures || 'anon can run can_use_presence'::text; end if;
+  checks := checks + 1;
+  set local role anon;
+  begin perform public.can_use_presence('presence:' || trip_a::text); failures := failures || 'anon ran can_use_presence'::text;
+  exception when insufficient_privilege then null; end;
+  reset role;
+
   -- ============================== anonymous role (no session) ==============================
   checks := checks + 1;
   set local role anon;
