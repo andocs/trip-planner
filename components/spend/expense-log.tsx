@@ -9,6 +9,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { SwipeRow } from "@/components/ui/swipe-row";
 import { homeAmount, isPlannedExpense } from "@/lib/calc";
+import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/status-chip";
 import { formatDay, formatMoney } from "@/lib/format";
 import type { Budget } from "@/lib/queries/budget";
@@ -28,6 +29,7 @@ export function ExpenseLog({
   onAdd: () => void;
 }) {
   const trip = useTrip();
+  const canEdit = useCanEdit();
   const remove = useDeleteRow("expenses", "expense");
   const [cat, setCat] = useState(ALL);
   const [payer, setPayer] = useState(ALL);
@@ -198,7 +200,12 @@ export function ExpenseLog({
               {filtered.map((e) => {
                 const foreign = e.currency !== trip.home_currency;
                 return (
-                  <tr key={e.id} className="border-b border-border last:border-b-0">
+                  <tr
+                    key={e.id}
+                    // The whole row opens the edit sheet (the description is still the keyboard and screen reader control).
+                    onClick={canEdit ? (ev) => !(ev.target as HTMLElement).closest("button, a") && onEdit(e) : undefined}
+                    className={cn("border-b border-border last:border-b-0", canEdit && "cursor-pointer hover:bg-surface-2")}
+                  >
                     <td className="px-3 py-3 whitespace-nowrap text-fg-muted">{formatDay(e.spent_on)}</td>
                     <td className="px-3 py-3 font-semibold">
                       <RowEdit

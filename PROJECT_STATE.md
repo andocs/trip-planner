@@ -7,11 +7,11 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 
 ## 2. Current phase & active slice
 - **Phase:** 3 Revisions (adopted; build phase complete, all work merged to main)
-- **Active slice / milestone:** PR #50 CI fixes (branch fix/presence-rls-check; presence RLS check order fix, plus a test-only fix to e2e/multi-trip.spec.ts). rev-4 merged as PR #49 (9567c6e, merge 53ee806). Rev-3 complete and merged (PR #48, c1d48a4, merge 6d58dd2). Issue #43 complete (PR #44 19e6ee1, PR #45 99fac5b)
-- **Gate:** waiting for CI on PR #50 after the test fix; then ask the user before merging
-- **Next action:** Claude watches CI on PR #50 and asks the user before merging
-- **User to-do now:** none
-- **Working tree:** rev-4 is merged (main at 53ee806); PR #50 (fix/presence-rls-check, c228ddc plus the test fix) is open. Database RLS job passes; browser tests were failing on e2e/multi-trip.spec.ts:85 before the test fix
+- **Active slice / milestone:** expense row click (branch fix/expense-row-click). Last finished: PR #50 (fix/presence-rls-check: presence RLS check order fix plus test-only fix to e2e/multi-trip.spec.ts) merged to main at 0b52849 (branch commit 3520dbe, all 6 CI jobs green). rev-4 merged as PR #49 (9567c6e, merge 53ee806). Rev-3 complete and merged (PR #48, c1d48a4, merge 6d58dd2). Issue #43 complete (PR #44 19e6ee1, PR #45 99fac5b)
+- **Gate:** none
+- **Next action:** open the PR for fix/expense-row-click; watch CI; merge only when all jobs are green (report any failure to the user first)
+- **User to-do now:** (1) look at the rev-3 screens (Spend Planned/Paid, place tick and dishes, flight groups) and the presence avatars with two accounts in a browser; (2) optionally run `npx supabase start`, then `npm run check:rls` and `npm run check:real-build` locally; (3) decide whether to look at the 2 npm audit findings
+- **Working tree:** expense fix on fix/expense-row-click (components/spend/expense-log.tsx, e2e/planned-budget.spec.ts); branch fix/presence-rls-check still exists (PR #50 merged)
 
 ## 3. Execution log
 <!-- newest last: - YYYY-MM-DD HH:MM | phase/slice | what happened or was decided | sha -->
@@ -28,6 +28,11 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 - 2026-12-07 --:-- | rev-4 fix | Other flakes seen once each, not reproducible in 15 serial repeats: e2e/itinerary.spec.ts 'Add after Lake walk', e2e/links-photos-map.spec.ts:388 'a day may end on a commute' (both on Backlog as watch items) | -
 - 2026-12-07 --:-- | process | Incident: a Runner bisect using git worktrees with a node_modules junction deleted files in the real node_modules (@dnd-kit, @floating-ui, @hookform); repaired with `npm ci` (lockfile unchanged, git clean). Rule: never use junctions or worktrees sharing node_modules, never Remove-Item under node_modules; bisect by checking out commits in the main tree | -
 - 2026-12-07 --:-- | rev-4 fix | `npm ci` reported 2 npm audit vulnerabilities (1 high, 1 critical); not investigated (on Backlog) | -
+- 2026-12-06 --:-- | rev-4 fix | PR #50 merged to main on the user's request (all 6 CI jobs green on 3520dbe); rev-4 presence fix complete | 0b52849
+- 2026-12-07 --:-- | expense row click | User could not edit expenses on desktop: only the description text opened Edit expense. Fix in components/spend/expense-log.tsx: the desktop table row opens the edit sheet for editors (clicks on buttons/links in the row are ignored); description stays the keyboard button; hover highlight and pointer cursor for editors only; viewers unchanged | -
+- 2026-12-07 --:-- | expense row click | Two e2e tests in e2e/planned-budget.spec.ts (owner opens the sheet, viewer does not). Checks: lint clean, unit 522 pass, Playwright 175 pass / 8 skipped; tsc exit code not captured (the Playwright build type-checks) | -
+- 2026-12-07 --:-- | expense row click | Branch fix/expense-row-click: PR to be opened; merge only if all CI jobs are green | -
+- 2026-12-07 --:-- | process | Branch fix/presence-rls-check still exists after PR #50 (merged, not deleted) | -
 
 ## 4. Open questions
 <!-- - [ ] Q1: ...   resolved: - [x] Q1: ... -> answer -->
@@ -81,8 +86,9 @@ Source: transcript (falls back to `estimate` with `~` numbers). in = fresh input
 | rev-3a | Spend: expenses get status planned/paid (migration 35: expenses.status default 'paid' with column grant; ExpenseSheet segmented switch). Planned total adds planned expenses, but not expenses linked via source_table/source_id (no double count); Spent excludes planned. RLS checks, database.types, backup/export | rev-3 | one at a time; stop for review after build | complete, merged (PR #48, c1d48a4) | rev/3-planned-and-flights |
 | rev-3b | Entrance fees and food: "Count in planned budget" tick stored in details jsonb (no migration); food dishes list + service charge % in details; budget.ts adds ticked places; fix confirm-gate wording | rev-3 | one at a time, after 3a | complete, merged (PR #48, c1d48a4; confirm-gate wording not changed) | rev/3-planned-and-flights |
 | rev-3c | Flight groups: derive groups by date+from+to in lib/flights.ts (labels Outbound/Transfer/Return); star sets that flight to Planned and the others in the group to Maybe; Fares total counts in-plan statuses only (no migration) | rev-3 | one at a time, after 3b | complete, merged (PR #48, c1d48a4) | rev/3-planned-and-flights |
-| rev-4 | Presence avatars: avatar with a green dot for each other person currently in the trip (viewers included; initials or Google photo; name on hover/tap). Desktop: under the trip card in the rail; phones: next to the trip chip on Home. Supabase Realtime Presence (no table, no migration). Mockup first: Light + Night, 44px targets, no emoji | rev-3 | queued after rev-3; mockup needs approval before coding | complete, merged (PR #49, 9567c6e; merge 53ee806); RLS check order fix pending (see rev-4 fix) | rev/4-presence |
-| rev-4 fix | Presence RLS check: move the presence block before regenerate_invite in scripts/rls-check.ts (CI job "Database access rules" failed on PR #49 because the invite link was replaced first) | rev-4 | one at a time | in progress: PR #50 open; RLS job passes; browser test fix (multi-trip.spec.ts) awaiting CI; ask the user before merging | fix/presence-rls-check |
+| rev-4 | Presence avatars: avatar with a green dot for each other person currently in the trip (viewers included; initials or Google photo; name on hover/tap). Desktop: under the trip card in the rail; phones: next to the trip chip on Home. Supabase Realtime Presence (no table, no migration). Mockup first: Light + Night, 44px targets, no emoji | rev-3 | queued after rev-3; mockup needs approval before coding | complete, merged (PR #49, 9567c6e; merge 53ee806); RLS check order fix merged in PR #50 | rev/4-presence |
+| rev-4 fix | Presence RLS check: move the presence block before regenerate_invite in scripts/rls-check.ts (CI job "Database access rules" failed on PR #49 because the invite link was replaced first) | rev-4 | one at a time | complete, merged (PR #50, 0b52849; branch commit 3520dbe) | fix/presence-rls-check |
+| expense row click | Desktop expense row opens the edit sheet for editors (components/spend/expense-log.tsx); two e2e tests in e2e/planned-budget.spec.ts | none | one at a time | in progress: PR to open, merge only when all CI jobs are green | fix/expense-row-click |
 
 ## Decisions & architecture
 - Stack: Next.js 16 (App Router, PPR), Supabase Postgres + Auth + Storage (Singapore), TanStack Query, Tailwind 4, shadcn/ui, Google Maps JS, Vitest, Playwright, PGlite.

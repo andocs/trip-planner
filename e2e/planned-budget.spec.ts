@@ -220,6 +220,36 @@ test("viewer: sees which bookings are logged, but never a Log button", async ({ 
   await expect(page.getByRole("button", { name: "Log as expense" })).toHaveCount(0);
 });
 
+for (const role of ["owner", "viewer"] as const) {
+  test(`desktop expense table: clicking an amount cell ${role === "owner" ? "opens" : "does not open"} Edit expense (${role})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const fake = createFakeSupabase({ withSeed: true, role });
+    fake.tables.get("expenses")!.push({
+      id: "e-row-click",
+      trip_id: fake.tables.get("flights")![0].trip_id,
+      description: "Row click test",
+      amount: 1234,
+      currency: "PHP",
+      category_id: null,
+      paid_by: null,
+      spent_on: "2026-06-01",
+      note: null,
+      created_at: "2026-06-01T00:00:00Z",
+    });
+    await fake.install(page);
+    await page.goto("/spend");
+    const row = page.getByRole("row").filter({ hasText: "Row click test" });
+    await expect(row).toBeVisible();
+    await row.getByRole("cell").filter({ hasText: "1,234" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Edit expense" });
+    if (role === "owner") await expect(dialog).toBeVisible();
+    else {
+      await page.waitForTimeout(300);
+      await expect(dialog).toHaveCount(0);
+    }
+  });
+}
+
 test("the nights counter flips up when it goes up and down when it goes down, and not on load", async ({ page }) => {
   await page.route("**/api/geocode**", (route) => {
     const q = new URL(route.request().url()).searchParams;
