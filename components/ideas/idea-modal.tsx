@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BedDouble, CalendarDays, ChevronDown, ClipboardPaste, Coins, Flag, Landmark, Link2, MapPin, NotebookText, Plus, Utensils } from "lucide-react";
+import { BedDouble, CalendarDays, ChevronDown, ClipboardPaste, Coins, Flag, Landmark, Link2, MapPin, NotebookText, Plus, Trash2, Utensils } from "lucide-react";
 import { useState } from "react";
-import { Controller, useForm, useWatch, type Control, type Resolver, type UseFormRegister } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch, type Control, type Resolver, type UseFormRegister } from "react-hook-form";
 import { toast } from "sonner";
 import { useTrip } from "@/components/trip-gate";
 import { FormFooter } from "@/components/ui/form-footer";
@@ -26,6 +26,7 @@ import {
   DIETARY,
   DURATIONS,
   EFFORT,
+  estimatedTotal,
   MEAL_SLOTS,
   nightsBetween,
   PAYMENT,
@@ -36,7 +37,7 @@ import {
   UNIT_LABEL,
   UNITS,
 } from "@/lib/idea-details";
-import { blankForm, FORM_SCHEMA, formFromIdea, toPayload, type IdeaFormValues, type IdeaPayload } from "@/lib/idea-form";
+import { blankForm, cleanDishes, FORM_SCHEMA, formFromIdea, toPayload, type IdeaFormValues, type IdeaPayload } from "@/lib/idea-form";
 import { newId, useDeleteRow, useInsertRow, useRows, useUpdateRow } from "@/lib/queries/table";
 import { cn } from "@/lib/utils";
 import { COMMON_CURRENCIES } from "@/lib/schemas";
@@ -317,7 +318,7 @@ function IdeaForm({
     onDone(out.city);
   }, (errs) => {
     // An error inside the folded details must not be hidden.
-    if (Object.keys(errs).some((k) => !["name", "city", "cost", "currency", "unit", "notes"].includes(k))) setDetailsOpen(true);
+    if (Object.keys(errs).some((k) => !["name", "city", "cost", "currency", "unit", "notes", "servicePct", "dishes", "inBudget"].includes(k))) setDetailsOpen(true);
   });
 
   const listId = "idea-areas";
@@ -380,6 +381,7 @@ function IdeaForm({
             )}
           </Field>
         </div>
+        {kind !== "stay" && <BudgetBlock kind={kind} control={control} register={register} errors={errors} home={home} />}
       </FormGroup>
 
       <FormGroup icon={KIND_GROUP_ICON[kind]} title={FOLD[kind][0]}>
@@ -521,6 +523,69 @@ function Switch({ control, name, label, hint }: { control: Control<IdeaFormValue
       name={name}
       render={({ field }) => <ToggleRow label={label} hint={hint} checked={field.value === true} onChange={field.onChange} />}
     />
+  );
+}
+
+/**
+ * Food and sight places: what the place is expected to cost (dishes and a service charge for food) and the tick that
+ * puts that estimate into the Planned total (lib/queries/budget.ts reads details.inBudget).
+ */
+function BudgetBlock({ kind, control, register, errors, home }: SectionProps & { kind: IdeaKind; home: string }) {
+  const travelers = (useRows("travelers").data ?? []).length;
+  const { fields, append, remove } = useFieldArray({ control, name: "dishes" });
+  const [cost, unit, currency, dishes, servicePct] = useWatch({ control, name: ["cost", "unit", "currency", "dishes", "servicePct"] });
+  const num = (v: string | undefined) => {
+    const n = Number(String(v ?? "").replace(/,/g, ""));
+    return String(v ?? "").trim() === "" || !Number.isFinite(n) ? null : n;
+  };
+  const est = estimatedTotal(kind, num(cost), { unit, dishes: cleanDishes(dishes ?? []), servicePct: num(servicePct) ?? undefined }, travelers);
+  const cur = currency || home;
+  return (
+    <div className="mt-4 space-y-3">
+      {kind === "food" && (
+        <>
+          <div>
+            <p className="text-sm font-semibold">What you&apos;ll order</p>
+            {fields.map((f, i) => (
+              <div key={f.id} className="mt-2 grid grid-cols-[minmax(0,1fr)_64px_96px_44px] items-center gap-2">
+                <Input aria-label={`Dish ${i + 1} name`} {...register(`dishes.${i}.name`)} autoComplete="off" placeholder="Dish" />
+                <Input aria-label={`Dish ${i + 1} quantity`} {...register(`dishes.${i}.qty`)} inputMode="numeric" placeholder="1" />
+                <Input aria-label={`Dish ${i + 1} price`} {...register(`dishes.${i}.price`)} inputMode="decimal" placeholder="0" />
+                <button
+                  type="button"
+                  aria-label={`Remove dish ${i + 1}`}
+                  onClick={() => remove(i)}
+                  className="grid size-11 place-items-center rounded-xl text-fg-muted hover:bg-surface-2"
+                >
+                  <Trash2 className="size-[18px]" aria-hidden />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => append({ name: "", qty: "1", price: "" })}
+              className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal"
+            >
+              <Plus className="size-4" aria-hidden />
+              Add a dish
+            </button>
+          </div>
+          <Field label="Service charge (%)" error={errors.servicePct?.message} hint="Optional. Added on top of the dishes.">
+            {(p) => <Input {...p} {...register("servicePct")} inputMode="decimal" placeholder="10" />}
+          </Field>
+        </>
+      )}
+      <p className="flex items-center justify-between rounded-2xl bg-surface-2 px-3.5 py-3 text-sm" aria-live="polite">
+        <span className="text-fg-muted">Estimated total</span>
+        <b className="font-mono text-base">{est !== null ? formatMoney(est, cur) : "–"}</b>
+      </p>
+      <Switch
+        control={control}
+        name="inBudget"
+        label="Count in planned budget"
+        hint={est !== null ? `${formatMoney(est, cur)} joins the Planned total` : "Add a price first"}
+      />
+    </div>
   );
 }
 

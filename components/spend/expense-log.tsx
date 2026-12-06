@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { SwipeRow } from "@/components/ui/swipe-row";
-import { homeAmount } from "@/lib/calc";
+import { homeAmount, isPlannedExpense } from "@/lib/calc";
+import { StatusBadge } from "@/components/ui/status-chip";
 import { formatDay, formatMoney } from "@/lib/format";
 import type { Budget } from "@/lib/queries/budget";
 import { useDeleteRow, type Row } from "@/lib/queries/table";
@@ -149,7 +150,10 @@ export function ExpenseLog({
                       onSwipeDelete={() => remove(e, `“${e.description}”`)}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{e.description}</span>
+                        <span className="flex items-center gap-2 font-semibold">
+                          <span className="truncate">{e.description}</span>
+                          {isPlannedExpense(e) && <StatusBadge status="Planned" className="shrink-0" />}
+                        </span>
                         <span className="block truncate text-sm text-fg-muted">{sub}</span>
                       </span>
                       <span className="shrink-0 text-right tabular-nums">
@@ -203,6 +207,7 @@ export function ExpenseLog({
                       >
                         {e.description}
                       </RowEdit>
+                      {isPlannedExpense(e) && <StatusBadge status="Planned" className="ml-2" />}
                     </td>
                     <td className="px-3 py-3">{(e.category_id && catName.get(e.category_id)) || "–"}</td>
                     <td className="px-3 py-3">{(e.paid_by && payerName.get(e.paid_by)) || "–"}</td>

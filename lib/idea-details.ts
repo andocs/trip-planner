@@ -73,8 +73,17 @@ export const stayDetails = z.object({
   booking: z.enum(BOOKING).optional(),
 });
 
+/** One dish on a food place's order list (a planning estimate, not a menu). */
+export const dish = z.object({ name: text(60), qty: z.number().int().min(1).max(99), price: z.number().min(0).max(10_000_000) });
+export type Dish = z.infer<typeof dish>;
+
 export const foodDetails = z.object({
   ...shared,
+  /** "Count in planned budget": the place's estimated total joins the Planned total (see estimatedTotal). */
+  inBudget: z.boolean().optional(),
+  /** What you expect to order, and a service charge in percent on top of it. */
+  dishes: z.array(dish).max(40).optional(),
+  servicePct: z.number().min(0).max(100).optional(),
   cuisines: z.array(z.enum(CUISINES)).max(5).optional(),
   mustTry: text(120).optional(),
   mealSlots: z.array(z.enum(MEAL_SLOTS)).max(6).optional(),
@@ -89,6 +98,7 @@ export const foodDetails = z.object({
 
 export const sightDetails = z.object({
   ...shared,
+  inBudget: z.boolean().optional(),
   sightType: z.enum(SIGHT_TYPES).optional(),
   ticketsNeeded: z.boolean().optional(),
   ticketsBooked: z.boolean().optional(),
@@ -112,6 +122,27 @@ export type Details = StayDetails & FoodDetails & SightDetails;
 export function parseDetails(kind: IdeaKind, raw: unknown): Details {
   const r = DETAILS_SCHEMA[kind].safeParse(raw ?? {});
   return r.success ? (r.data as Details) : {};
+}
+
+/**
+ * A food or sight place's estimated total, in its own currency: the dishes (quantity times price) when the place lists
+ * any, otherwise its price (times the travelers when the price is per person), plus the service charge on food.
+ * null when there is nothing to add up yet.
+ */
+export function estimatedTotal(
+  kind: IdeaKind,
+  price: number | null,
+  d: Pick<Details, "unit" | "dishes" | "servicePct">,
+  travelers: number,
+): number | null {
+  const dishes = d.dishes ?? [];
+  let base: number | null;
+  if (kind === "food" && dishes.length > 0) base = dishes.reduce((s, x) => s + x.qty * x.price, 0);
+  else if (price === null) base = null;
+  else base = price * ((d.unit ?? "person") === "person" ? Math.max(travelers, 1) : 1);
+  if (base === null) return null;
+  const withService = kind === "food" ? base * (1 + (d.servicePct ?? 0) / 100) : base;
+  return Math.round(withService * 100) / 100;
 }
 
 /** Drop empty strings, empty arrays and undefined so only what was actually filled in is stored. */

@@ -1,7 +1,8 @@
 "use client";
 
-import { Lock, Plane } from "lucide-react";
+import { Lock, Plane, Star } from "lucide-react";
 import { LogExpenseRow } from "@/components/plan/log-expense";
+import { Button } from "@/components/ui/button";
 import { useCanEdit, useTrip } from "@/components/trip-gate";
 import { Board } from "@/components/ui/flap-digits";
 import { StatusBadge, StatusChip } from "@/components/ui/status-chip";
@@ -74,12 +75,15 @@ export function BoardingPass({
   bookingRef,
   onOpen,
   onStatus,
+  pick,
 }: {
   flight: Flight;
   /** The reference from flight_refs (owner only), if any. */
   bookingRef: string | null;
   onOpen: () => void;
   onStatus: (s: Status) => void;
+  /** Set when this flight is one of several options for the same leg: `picked` = the one in the plan. */
+  pick?: { picked: boolean; onPick: () => void };
 }) {
   const trip = useTrip();
   const canEdit = useCanEdit();
@@ -179,6 +183,7 @@ export function BoardingPass({
         "press-card relative flex flex-col rounded-[22px] text-fg lg:flex-row",
         idea ? "bg-transparent ring-2 ring-line-strong ring-inset" : "bg-surface shadow-card",
         f.status === "Done" && "opacity-80",
+        pick?.picked && !cancelled && "outline-[3px] outline-offset-2 outline-teal",
       )}
     >
       <div className="relative min-w-0 flex-1">
@@ -247,6 +252,21 @@ export function BoardingPass({
               {formatMoney(f.fare, trip.home_currency)}
             </span>
           </p>
+        )}
+        {pick && !cancelled && (
+          pick.picked ? (
+            <p className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal px-3 text-sm font-bold text-teal-ink">
+              <Star className="size-[18px] fill-current" aria-hidden />
+              Taking this one
+            </p>
+          ) : (
+            canEdit && (
+              <Button variant="outline" onClick={pick.onPick} aria-label={`Make ${label} the pick`}>
+                <Star className="size-[18px]" aria-hidden />
+                Make this the pick
+              </Button>
+            )
+          )
         )}
         <LogExpenseRow kind="flights" item={f} className="pb-0" />
       </div>

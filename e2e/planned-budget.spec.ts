@@ -29,6 +29,97 @@ test("Planned is its own counter: allocations, grown by flights and stays that a
   await expect(page.getByText("12% used.")).toBeVisible();
 });
 
+test("a planned expense counts in Planned, not Spent, until it is switched to Paid", async ({ page }) => {
+  const fake = createFakeSupabase({ withSeed: true });
+  // An empty plan, so the Planned figure is exactly what we add: no allocations, no flight fares, no stay totals.
+  fake.tables.get("categories")!.forEach((c) => (c.planned = null));
+  fake.tables.get("flights")!.forEach((f) => (f.fare = 0));
+  fake.stayRows().forEach((s) => (s.total = 0));
+  await fake.install(page);
+  await page.goto("/spend");
+
+  await page.getByRole("button", { name: "Add expense" }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Add expense" });
+  await sheet.getByRole("radio", { name: "Planned" }).click();
+  await sheet.getByLabel("Description").fill("Cooking class deposit");
+  await sheet.getByLabel(/^Amount/).fill("2500");
+  await sheet.getByRole("button", { name: "Add expense", exact: true }).click();
+  await expect.poll(() => fake.tables.get("expenses")!.find((e) => e.description === "Cooking class deposit")).toBeTruthy();
+  const saved = () => fake.tables.get("expenses")!.find((e) => e.description === "Cooking class deposit")!;
+  expect(saved().status).toBe("planned");
+
+  // Planned includes it (uncategorised, so it lands in the loose total); Spent is unchanged (still the seed's 12%).
+  await page.goto("/");
+  await expect(page.getByText("Planned 2,500 of 118,165")).toBeVisible();
+  await expect(page.getByText("12% used.")).toBeVisible();
+
+  // Reopen it and mark it Paid: Spent now includes it and Planned drops back.
+  await page.goto("/spend");
+  await page.getByRole("button", { name: /^Cooking class deposit.*\. Edit$/ }).first().click();
+  const edit = page.getByRole("dialog", { name: "Edit expense" });
+  await edit.getByRole("radio", { name: "Paid" }).click();
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => saved().status).toBe("paid");
+
+  await page.goto("/");
+  await expect(page.getByText("Planned 0 of 118,165")).toBeVisible();
+  await expect(page.getByText("14% used.")).toBeVisible();
+});
+
+test("a ticked sight and a ticked food place with a service charge join Planned", async ({ page }) => {
+  const fake = createFakeSupabase({ withSeed: true });
+  // An empty plan, so the Planned figure is exactly what the two places add.
+  fake.tables.get("categories")!.forEach((c) => (c.planned = null));
+  fake.tables.get("flights")!.forEach((f) => (f.fare = 0));
+  fake.stayRows().forEach((s) => (s.total = 0));
+  const travelers = fake.tables.get("travelers")!.length;
+  await fake.install(page);
+
+  // A sight: entrance fee 1,000 per person, counted in the plan -> 1,000 x travelers.
+  await page.goto("/places?cat=sight");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const sight = page.getByRole("dialog", { name: "Add place" });
+  await sight.getByLabel("Name", { exact: true }).fill("Trang An boat tour");
+  await sight.getByLabel("Entrance fee per person").fill("1000");
+  await sight.getByRole("switch", { name: /Count in planned budget/ }).click();
+  await sight.getByRole("checkbox", { name: "Keep adding" }).uncheck();
+  await sight.getByRole("button", { name: "Add", exact: true }).click();
+  await expect.poll(() => fake.tables.get("attractions")?.find((a) => a.name === "Trang An boat tour")).toBeTruthy();
+  expect(fake.tables.get("attractions")!.find((a) => a.name === "Trang An boat tour")!.details).toMatchObject({ unit: "person", inBudget: true });
+
+  await page.goto("/");
+  await expect(page.getByText(`Planned ${(1000 * travelers).toLocaleString("en-US")} of 118,165`)).toBeVisible();
+
+  // A food place: 2 x 150 + 1 x 100 = 400, plus 10 % service = 440 (dishes win over any per-person price).
+  await page.goto("/places?cat=food");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const food = page.getByRole("dialog", { name: "Add place" });
+  await food.getByLabel("Name", { exact: true }).fill("Bun cha dinner");
+  await food.getByRole("button", { name: "Add a dish" }).click();
+  await food.getByLabel("Dish 1 name").fill("Bun cha");
+  await food.getByLabel("Dish 1 quantity").fill("2");
+  await food.getByLabel("Dish 1 price").fill("150");
+  await food.getByRole("button", { name: "Add a dish" }).click();
+  await food.getByLabel("Dish 2 name").fill("Coffee");
+  await food.getByLabel("Dish 2 price").fill("100");
+  await food.getByLabel("Service charge (%)").fill("10");
+  await food.getByRole("switch", { name: /Count in planned budget/ }).click();
+  await food.getByRole("checkbox", { name: "Keep adding" }).uncheck();
+  await food.getByRole("button", { name: "Add", exact: true }).click();
+  await expect.poll(() => fake.tables.get("food_places")?.find((f) => f.name === "Bun cha dinner")).toBeTruthy();
+  expect(fake.tables.get("food_places")!.find((f) => f.name === "Bun cha dinner")!.details).toMatchObject({
+    inBudget: true,
+    servicePct: 10,
+    dishes: [
+      { name: "Bun cha", qty: 2, price: 150 },
+      { name: "Coffee", qty: 1, price: 100 },
+    ],
+  });
+
+  await page.goto("/");
+  await expect(page.getByText(`Planned ${(1000 * travelers + 440).toLocaleString("en-US")} of 118,165`)).toBeVisible();
+});
+
 test("a plan over the budget says so, and Left still means real money", async ({ page }) => {
   const fake = createFakeSupabase({ withSeed: true });
   fake.tables.get("categories")!.find((c) => c.name === "Flights")!.planned = 500000;

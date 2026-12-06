@@ -531,6 +531,21 @@ async function main() {
         ((await viewer.from("expenses").update({ split: null }).eq("id", logged.data.id).select()).data ?? []).length === 0,
       );
     }
+    // Expense status (migration 35): planned or paid; a viewer cannot change it.
+    const planned = await owner
+      .from("expenses")
+      .insert(exp({ description: "planned thing", status: "planned" }))
+      .select("id")
+      .single();
+    check("owner can add a planned expense (migration 35)", !planned.error && !!planned.data);
+    if (planned.data) {
+      check("owner can mark it paid", !(await owner.from("expenses").update({ status: "paid" }).eq("id", planned.data.id)).error);
+      check("an expense status must be planned or paid", !!(await owner.from("expenses").update({ status: "later" }).eq("id", planned.data.id)).error);
+      check(
+        "viewer cannot change an expense status",
+        ((await viewer.from("expenses").update({ status: "planned" }).eq("id", planned.data.id).select()).data ?? []).length === 0,
+      );
+    }
     check(
       "the same flight cannot be logged twice",
       !!(await owner.from("expenses").insert(exp({ source_table: "flights", source_id: flightId }))).error,

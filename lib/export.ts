@@ -6,6 +6,7 @@ import {
   settleUp,
   solidStops,
   spentByCategory,
+  isPlannedExpense,
   stayNights,
   totalSpent,
 } from "@/lib/calc";
@@ -99,7 +100,7 @@ export function buildWorkbook(d: ExportData): Sheet[] {
     {
       name: "Expenses",
       rows: [
-        ["Date", "Description", "Category", "Paid by", "Currency", "Amount", `Amount (${home})`, "Note", "Rate used"],
+        ["Date", "Description", "Category", "Paid by", "Currency", "Amount", `Amount (${home})`, "Note", "Rate used", "Status"],
         ...[...d.expenses]
           .sort(byDate((e) => e.spent_on))
           .map((e) => [
@@ -112,6 +113,7 @@ export function buildWorkbook(d: ExportData): Sheet[] {
             r2(homeAmount(e, t)),
             e.note,
             e.currency === foreign ? (n(e.rate) ?? n(t.rate)) : null,
+            isPlannedExpense(e) ? "Planned" : "Paid",
           ]),
       ],
     },

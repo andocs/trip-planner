@@ -7,12 +7,14 @@ import {
   daysBetween,
   daysToGo,
   homeAmount,
+  isPlannedExpense,
   itineraryProgress,
   localISODate,
   menuHomePrice,
   onlyConfirmed,
   packedProgress,
   percentUsed,
+  plannedByCategory,
   pricePerNight,
   remaining,
   settleUp,
@@ -310,6 +312,50 @@ describe("a foreign expense with its own rate", () => {
     ];
     expect(totalSpent(expenses, trip)).toBeCloseTo(490, 6);
     expect(settleUp(expenses, [aq, jam], trip).transfers).toEqual([{ from: jam, to: aq, amount: 245 }]);
+  });
+});
+
+describe("planned (not yet paid) expenses", () => {
+  const aq = { id: "aq", name: "Aq" };
+  const jam = { id: "jam", name: "Jam" };
+  const paid = { currency: "PHP", amount: 1000, category_id: "food", paid_by: "aq" };
+  const planned = { currency: "PHP", amount: 400, category_id: "food", paid_by: "aq", status: "planned" };
+
+  it("are left out of the total and the per-category spending", () => {
+    expect(totalSpent([paid, planned], trip)).toBe(1000);
+    expect(spentByCategory([paid, planned], trip).get("food")).toBe(1000);
+  });
+  it("are summed per category with their own rate, uncategorised under none", () => {
+    const rows = [
+      planned,
+      { currency: "VND", amount: 100_000, rate: 0.0025, category_id: "food", status: "planned" },
+      { currency: "PHP", amount: 50, category_id: null, status: "planned" },
+      paid,
+    ];
+    const by = plannedByCategory(rows, trip);
+    expect(by.get("food")).toBeCloseTo(650, 6);
+    expect(by.get("none")).toBe(50);
+    expect(by.size).toBe(2);
+  });
+  it("count as paid when they are linked to a booking", () => {
+    const linked = { ...planned, source_table: "flights", source_id: "f1" };
+    expect(isPlannedExpense(linked)).toBe(false);
+    expect(totalSpent([linked], trip)).toBe(400);
+    expect(plannedByCategory([linked], trip).size).toBe(0);
+  });
+  it("a missing or paid status counts as paid", () => {
+    expect(isPlannedExpense({})).toBe(false);
+    expect(isPlannedExpense({ status: null })).toBe(false);
+    expect(isPlannedExpense({ status: "paid" })).toBe(false);
+    expect(totalSpent([{ currency: "PHP", amount: 70 }], trip)).toBe(70);
+    expect(plannedByCategory([{ currency: "PHP", amount: 70, category_id: null }], trip).size).toBe(0);
+  });
+  it("do not change the settlement", () => {
+    const before = settleUp([paid], [aq, jam], trip);
+    const after = settleUp([paid, planned], [aq, jam], trip);
+    expect(after.total).toBe(before.total);
+    expect(after.rows).toEqual(before.rows);
+    expect(after.transfers).toEqual(before.transfers);
   });
 });
 
