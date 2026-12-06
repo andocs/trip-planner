@@ -2,9 +2,12 @@
 
 import { useStays } from "./stays";
 import { useTrip } from "@/components/trip-gate";
+import { estimatedTotal, parseDetails } from "@/lib/idea-details";
 import {
   effectivePlanned,
+  homeAmount,
   percentUsed,
+  plannedByCategory,
   plannedTotal,
   remaining,
   settleUp,
@@ -57,6 +60,8 @@ export function useBudget(): Budget {
   const travelers = useRows("travelers", bySort);
   const flights = useRows("flights");
   const stays = useStays();
+  const foodPlaces = useRows("food_places");
+  const attractions = useRows("attractions");
 
   const ex = expenses.data ?? [];
   const cats = categories.data ?? [];
@@ -75,6 +80,33 @@ export function useBudget(): Budget {
     [byName("accommodation"), stayPlan],
   ] as const) {
     if (cat) itemsByCat.set(cat.id, (itemsByCat.get(cat.id) ?? 0) + amount);
+    else loose += amount;
+  }
+  // Food places and sights ticked "Count in planned budget" add their estimate (dishes and service charge, or the
+  // price times the travelers) under Food & Drinks and Activities & Tickets. A dropped place never counts.
+  const placePlans: [string, number][] = [];
+  for (const [list, kind, catName] of [
+    [foodPlaces.data ?? [], "food", "food & drinks"],
+    [attractions.data ?? [], "sight", "activities & tickets"],
+  ] as const) {
+    let sum = 0;
+    for (const p of list) {
+      if (p.decision === "dropped") continue;
+      const d = parseDetails(kind, p.details);
+      if (!d.inBudget) continue;
+      const est = estimatedTotal(kind, p.price === null || p.price === undefined ? null : Number(p.price), d, people.length);
+      if (est !== null) sum += homeAmount({ currency: d.currency ?? trip.home_currency, amount: est }, trip);
+    }
+    if (sum > 0) placePlans.push([catName, sum]);
+  }
+  for (const [name, amount] of placePlans) {
+    const cat = byName(name);
+    if (cat) itemsByCat.set(cat.id, (itemsByCat.get(cat.id) ?? 0) + amount);
+    else loose += amount;
+  }
+  // Expenses marked "planned" (not paid yet) are plan items too, under their own category.
+  for (const [id, amount] of plannedByCategory(ex, trip)) {
+    if (known.has(id)) itemsByCat.set(id, (itemsByCat.get(id) ?? 0) + amount);
     else loose += amount;
   }
 
@@ -113,7 +145,13 @@ export function useBudget(): Budget {
   const planned = lines.reduce((sum, l) => sum + (l.planned ?? 0), 0) + loose;
   return {
     isPending:
-      expenses.isPending || categories.isPending || travelers.isPending || flights.isPending || stays.isPending,
+      expenses.isPending ||
+      categories.isPending ||
+      travelers.isPending ||
+      flights.isPending ||
+      stays.isPending ||
+      foodPlaces.isPending ||
+      attractions.isPending,
     expenses: ex,
     categories: cats,
     travelers: people,

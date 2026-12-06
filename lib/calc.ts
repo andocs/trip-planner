@@ -12,7 +12,22 @@ export type RateInfo = { foreign_currency: string; rate: number | string };
 import { expenseShares, parseSplit } from "./split";
 
 /** `rate` is this expense's own exchange rate (home units per foreign unit); null or missing means the trip's rate. */
-export type MoneyLike = { currency: string; amount: number | string; rate?: number | string | null };
+export type MoneyLike = {
+  currency: string;
+  amount: number | string;
+  rate?: number | string | null;
+  /** "planned" = not paid yet (missing or anything else counts as paid). */
+  status?: string | null;
+  /** Set when the expense was logged from a flight or a stay. */
+  source_table?: string | null;
+};
+
+/**
+ * A planned expense: marked "not paid yet" and not logged from a flight or stay (those amounts are already in the plan
+ * through the flight or stay itself, so counting them again would double them). It counts in Planned, not in Spent.
+ */
+export const isPlannedExpense = (e: { status?: string | null; source_table?: string | null }): boolean =>
+  e.status === "planned" && !e.source_table;
 
 const num = (v: number | string | null | undefined): number => {
   const n = typeof v === "string" ? Number(v) : (v ?? 0);
@@ -40,10 +55,22 @@ export function menuHomePrice(priceForeign: number | string | null | undefined, 
 
 export type CategorizedExpense = MoneyLike & { category_id: string | null };
 
-/** Home-currency spend per category id. Uncategorised spend is keyed by "none". */
+/** Home-currency spend per category id (planned expenses are not spent yet). Uncategorised spend is keyed by "none". */
 export function spentByCategory(expenses: CategorizedExpense[], trip: RateInfo): Map<string, number> {
   const out = new Map<string, number>();
   for (const e of expenses) {
+    if (isPlannedExpense(e)) continue;
+    const key = e.category_id ?? "none";
+    out.set(key, (out.get(key) ?? 0) + homeAmount(e, trip));
+  }
+  return out;
+}
+
+/** Home-currency amount of the planned (not paid yet) expenses per category id; uncategorised is keyed by "none". */
+export function plannedByCategory(expenses: CategorizedExpense[], trip: RateInfo): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const e of expenses) {
+    if (!isPlannedExpense(e)) continue;
     const key = e.category_id ?? "none";
     out.set(key, (out.get(key) ?? 0) + homeAmount(e, trip));
   }
@@ -51,7 +78,7 @@ export function spentByCategory(expenses: CategorizedExpense[], trip: RateInfo):
 }
 
 export function totalSpent(expenses: MoneyLike[], trip: RateInfo): number {
-  return expenses.reduce((sum, e) => sum + homeAmount(e, trip), 0);
+  return expenses.reduce((sum, e) => (isPlannedExpense(e) ? sum : sum + homeAmount(e, trip)), 0);
 }
 
 export function remaining(budget: number | string, spent: number): number {
@@ -124,7 +151,8 @@ export function personSummary(settlement: Settlement, travelerId: string) {
  * Transfers greedily match the largest debtor with the largest creditor, which gives
  * at most n−1 payments; balances under 0.5 are ignored as rounding noise.
  */
-export function settleUp(expenses: PaidExpense[], travelers: Traveler[], trip: RateInfo): Settlement {
+export function settleUp(allExpenses: PaidExpense[], travelers: Traveler[], trip: RateInfo): Settlement {
+  const expenses = allExpenses.filter((e) => !isPlannedExpense(e)); // nobody has paid a planned expense yet
   const total = totalSpent(expenses, trip);
   const n = travelers.length;
   const share = n > 0 ? total / n : 0;

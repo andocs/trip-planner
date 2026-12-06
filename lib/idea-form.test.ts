@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import type { Idea } from "./drafts";
-import { blankForm, FORM_SCHEMA, formFromIdea, toPayload } from "./idea-form";
+import { blankForm, cleanDishes, FORM_SCHEMA, formFromIdea, toPayload } from "./idea-form";
 
 type Kind = "stay" | "food" | "sight";
 const valid = <K extends Kind>(kind: K, over: Record<string, unknown>) => {
@@ -76,6 +76,54 @@ describe("toPayload: food and sight", () => {
   });
 });
 
+describe("cleanDishes", () => {
+  it("drops rows with no name and no price, defaults the name, quantity and a bad price", () => {
+    expect(
+      cleanDishes([
+        { name: "", qty: "1", price: "" },
+        { name: "  ", qty: "", price: "0" },
+        { name: "Pho", qty: "", price: "150" },
+        { name: "", qty: "2", price: "1,200.5" },
+        { name: "Tea", qty: "3", price: "abc" },
+        { name: "Rice", qty: "0", price: "40" },
+      ]),
+    ).toEqual([
+      { name: "Pho", qty: 1, price: 150 },
+      { name: "Dish", qty: 2, price: 1200.5 },
+      { name: "Tea", qty: 3, price: 0 },
+      { name: "Rice", qty: 1, price: 40 },
+    ]);
+  });
+});
+
+describe("toPayload: budget fields", () => {
+  it("food stores inBudget, the cleaned dishes and the service charge", () => {
+    const p = toPayload(
+      "food",
+      valid("food", {
+        name: "Pho 24",
+        inBudget: true,
+        servicePct: "10",
+        dishes: [
+          { name: "Pho", qty: "2", price: "150" },
+          { name: "", qty: "", price: "" },
+        ],
+      }),
+    );
+    expect(p.columns.details).toMatchObject({ inBudget: true, dishes: [{ name: "Pho", qty: 2, price: 150 }], servicePct: 10 });
+  });
+  it("food leaves them out when empty or off", () => {
+    const d = toPayload("food", valid("food", { name: "Pho 24", inBudget: false, servicePct: "", dishes: [] })).columns.details as Record<string, unknown>;
+    expect(d).not.toHaveProperty("inBudget");
+    expect(d).not.toHaveProperty("dishes");
+    expect(d).not.toHaveProperty("servicePct");
+  });
+  it("a sight stores inBudget only when ticked", () => {
+    expect((toPayload("sight", valid("sight", { name: "Cave", inBudget: true })).columns.details as Record<string, unknown>).inBudget).toBe(true);
+    expect(toPayload("sight", valid("sight", { name: "Cave" })).columns.details).not.toHaveProperty("inBudget");
+  });
+});
+
 describe("formFromIdea", () => {
   const idea: Idea = {
     table: "hotel_ideas",
@@ -101,6 +149,24 @@ describe("formFromIdea", () => {
   it("round-trips: saving the unchanged form gives the same columns", () => {
     const p = toPayload("stay", valid("stay", formFromIdea(idea, "PHP")));
     expect(p.columns).toMatchObject({ hotel: "Old Quarter", city: "Hanoi", room: "High floor", nights: 3, total: 11400, deal_breaker: true, decision: "confirmed" });
+  });
+  it("round-trips the budget fields of a food place and a sight", () => {
+    const food: Idea = {
+      ...idea,
+      table: "food_places",
+      kind: "food",
+      price: null,
+      details: { unit: "person", inBudget: true, dishes: [{ name: "Pho", qty: 2, price: 150 }], servicePct: 10 },
+    };
+    const form = formFromIdea(food, "PHP");
+    expect(form).toMatchObject({ inBudget: true, dishes: [{ name: "Pho", qty: "2", price: "150" }], servicePct: "10" });
+    expect(toPayload("food", valid("food", form)).columns.details).toMatchObject({
+      inBudget: true,
+      dishes: [{ name: "Pho", qty: 2, price: 150 }],
+      servicePct: 10,
+    });
+    const sight: Idea = { ...idea, table: "attractions", kind: "sight", details: { inBudget: true } };
+    expect(formFromIdea(sight, "PHP").inBudget).toBe(true);
   });
   it("treats damaged details as empty instead of failing", () => {
     const f = formFromIdea({ ...idea, details: "not an object" }, "PHP");

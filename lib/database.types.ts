@@ -245,6 +245,7 @@ export type Database = {
           source_id: string | null
           source_table: string | null
           spent_on: string
+          status: string
           trip_id: string
         }
         Insert: {
@@ -261,6 +262,7 @@ export type Database = {
           source_id?: string | null
           source_table?: string | null
           spent_on: string
+          status?: string
           trip_id: string
         }
         Update: {
@@ -277,6 +279,7 @@ export type Database = {
           source_id?: string | null
           source_table?: string | null
           spent_on?: string
+          status?: string
           trip_id?: string
         }
         Relationships: [

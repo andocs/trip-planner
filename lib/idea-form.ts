@@ -9,6 +9,7 @@ import {
   CUISINES,
   DEFAULT_UNIT,
   DETAILS_SCHEMA,
+  type Dish,
   DIETARY,
   DURATIONS,
   EFFORT,
@@ -82,6 +83,9 @@ export const stayForm = z
 
 export const foodForm = z.object({
   ...shared,
+  inBudget: z.boolean(),
+  dishes: z.array(z.object({ name: z.string(), qty: z.string(), price: z.string() })),
+  servicePct: optionalNumber({ min: 0, max: 100 }),
   cuisines: picks(CUISINES),
   mustTry: optionalText(120),
   mealSlots: picks(MEAL_SLOTS),
@@ -96,6 +100,7 @@ export const foodForm = z.object({
 
 export const sightForm = z.object({
   ...shared,
+  inBudget: z.boolean(),
   sightType: oneOf(SIGHT_TYPES),
   ticketsNeeded: z.boolean(),
   ticketsBooked: z.boolean(),
@@ -123,6 +128,10 @@ export type IdeaFormValues = {
   currency: string;
   dealBreaker: boolean;
   decision: "draft" | "confirmed";
+  // food and sight: "Count in planned budget"; food only: the order list and the service charge (percent)
+  inBudget: boolean;
+  dishes: { name: string; qty: string; price: string }[];
+  servicePct: string;
   // stay
   stayType: string;
   nights: string;
@@ -178,6 +187,9 @@ export function blankForm(kind: IdeaKind, currency: string): IdeaFormValues {
     currency,
     dealBreaker: false,
     decision: "draft",
+    inBudget: false,
+    dishes: [],
+    servicePct: "",
     stayType: "",
     nights: "",
     checkInDay: "",
@@ -248,6 +260,9 @@ export function formFromIdea(idea: Idea, currency: string): IdeaFormValues {
     f.nearby = d.nearby ?? "";
     f.booking = d.booking ?? "";
   } else if (idea.kind === "food") {
+    f.inBudget = d.inBudget === true;
+    f.dishes = (d.dishes ?? []).map((x) => ({ name: x.name, qty: String(x.qty), price: String(x.price) }));
+    f.servicePct = str(d.servicePct);
     f.cuisines = d.cuisines ?? [];
     f.mustTry = d.mustTry ?? "";
     f.mealSlots = d.mealSlots ?? [];
@@ -259,6 +274,7 @@ export function formFromIdea(idea: Idea, currency: string): IdeaFormValues {
     f.queueProne = d.queueProne === true;
     f.payment = d.payment ?? "";
   } else {
+    f.inBudget = d.inBudget === true;
     f.sightType = d.sightType ?? "";
     f.ticketsNeeded = d.ticketsNeeded === true;
     f.ticketsBooked = d.ticketsBooked === true;
@@ -277,6 +293,22 @@ export function formFromIdea(idea: Idea, currency: string): IdeaFormValues {
 export const TABLE_FOR = { stay: "hotel_ideas", food: "food_places", sight: "attractions" } as const;
 const money = (n: number) => Math.round(n * 100) / 100;
 const yes = (b: boolean) => (b ? true : undefined);
+
+const dishNumber = (s: string): number => {
+  const n = Number(String(s ?? "").replace(/,/g, "").trim());
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+};
+/** The order list as stored: rows with neither a name nor a price are dropped, a blank quantity is 1, a bad price is 0. */
+export function cleanDishes(rows: { name: string; qty: string; price: string }[]): Dish[] {
+  const out: Dish[] = [];
+  for (const r of rows) {
+    const name = r.name.trim();
+    const price = Math.min(dishNumber(r.price), 10_000_000);
+    if (!name && !price) continue;
+    out.push({ name: (name || "Dish").slice(0, 60), qty: Math.min(Math.max(Math.round(dishNumber(r.qty)) || 1, 1), 99), price: money(price) });
+  }
+  return out.slice(0, 40);
+}
 
 /** What to write for a validated form: the table's own columns, the details object, and extras for a brand-new row. */
 export type IdeaPayload = {
@@ -330,6 +362,9 @@ export function toPayload(kind: IdeaKind, raw: Out<"stay"> | Out<"food"> | Out<"
     const details = DETAILS_SCHEMA.food.parse(
       compact({
         ...sharedDetails,
+        inBudget: yes(v.inBudget),
+        dishes: cleanDishes(v.dishes),
+        servicePct: v.servicePct || undefined,
         cuisines: v.cuisines,
         mustTry: v.mustTry,
         mealSlots: v.mealSlots,
@@ -349,6 +384,7 @@ export function toPayload(kind: IdeaKind, raw: Out<"stay"> | Out<"food"> | Out<"
   const details = DETAILS_SCHEMA.sight.parse(
     compact({
       ...sharedDetails,
+      inBudget: yes(v.inBudget),
       sightType: v.sightType || undefined,
       ticketsNeeded: yes(v.ticketsNeeded),
       ticketsBooked: v.ticketsNeeded ? yes(v.ticketsBooked) : undefined,

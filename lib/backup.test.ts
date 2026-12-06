@@ -86,13 +86,13 @@ describe("expensesCsv", () => {
   const csv = expensesCsv(data);
   const lines = csv.replace("﻿", "").trim().split("\r\n");
   it("has a header and one row per expense, oldest first", () => {
-    expect(lines[0]).toBe("Date,Description,Category,Paid by,Currency,Amount,Amount (PHP),Rate used,Note");
+    expect(lines[0]).toBe("Date,Description,Category,Paid by,Currency,Amount,Amount (PHP),Rate used,Note,Status");
     expect(lines).toHaveLength(3);
     expect(lines[1].startsWith("2026-06-16,Taxi")).toBe(true);
   });
   it("converts with the expense's own rate and quotes commas", () => {
     expect(lines[2]).toContain(",VND,100000,250,0.0025,");
-    expect(lines[2].endsWith('"a, b"')).toBe(true);
+    expect(lines[2].endsWith('"a, b",Paid')).toBe(true);
   });
   it("defuses spreadsheet formulas", () => {
     expect(lines[2]).toContain("'=HYPERLINK");

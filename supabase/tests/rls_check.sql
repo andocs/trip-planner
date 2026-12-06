@@ -1406,6 +1406,46 @@ begin
   if rc <> 0 then failures := failures || 'someone outside the trip changed an expense rate'::text; end if;
   reset role;
 
+  -- migration 35: an expense is 'planned' or 'paid' (default 'paid'); only an owner or editor can change it
+  perform set_config('request.jwt.claims', c_owner, true);
+  set local role authenticated;
+  checks := checks + 1;
+  begin
+    insert into public.expenses (trip_id, spent_on, description, currency, amount, status) values (trip_a, current_date, 'status planned', 'PHP', 100, 'planned');
+    insert into public.expenses (trip_id, spent_on, description, currency, amount, status) values (trip_a, current_date, 'status paid', 'PHP', 100, 'paid');
+  exception when others then failures := failures || format('the owner could not save an expense status: %s', sqlerrm); end;
+  checks := checks + 1;
+  begin
+    insert into public.expenses (trip_id, spent_on, description, currency, amount, status) values (trip_a, current_date, 'bad status', 'PHP', 100, 'later');
+    failures := failures || 'an expense accepted the status later'::text;
+  exception when check_violation then null; end;
+  checks := checks + 1;
+  update public.expenses set status = 'paid' where trip_id = trip_a and description = 'status planned';
+  get diagnostics rc = row_count;
+  if rc <> 1 then failures := failures || 'the owner could not change an expense status'::text; end if;
+  update public.expenses set status = 'planned' where trip_id = trip_a and description = 'status planned';
+  get diagnostics rc = row_count;
+  if rc <> 1 then failures := failures || 'the owner could not set an expense back to planned'::text; end if;
+  checks := checks + 1;
+  insert into public.expenses (trip_id, spent_on, description, currency, amount) values (trip_a, current_date, 'status default', 'PHP', 100);
+  select status into r from public.expenses where trip_id = trip_a and description = 'status default';
+  if r is distinct from 'paid' then failures := failures || format('an expense without a status got %L, expected paid', r); end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_viewer, true);
+  set local role authenticated;
+  checks := checks + 1;
+  update public.expenses set status = 'planned' where trip_id = trip_a;
+  get diagnostics rc = row_count;
+  if rc <> 0 then failures := failures || 'a viewer changed an expense status'::text; end if;
+  reset role;
+  perform set_config('request.jwt.claims', c_stranger, true);
+  set local role authenticated;
+  checks := checks + 1;
+  update public.expenses set status = 'planned' where trip_id = trip_a;
+  get diagnostics rc = row_count;
+  if rc <> 0 then failures := failures || 'someone outside the trip changed an expense status'::text; end if;
+  reset role;
+
   -- migration 31: a stay is a hotel idea that has been booked
   perform set_config('request.jwt.claims', c_owner, true);
   set local role authenticated;

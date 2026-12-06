@@ -6,6 +6,7 @@
  *    is only shown when the owner types it in.
  */
 
+import { inPlan } from "./calc";
 import { travelMinutes } from "./timezones";
 
 type Stamp = string | null | undefined;
@@ -73,6 +74,75 @@ export function withLayovers<T extends Leg>(
   sorted: T[],
 ): { flight: T; layover: { minutes: number; airport: string } | null }[] {
   return sorted.map((flight, i) => ({ flight, layover: i === 0 ? null : layoverBetween(sorted[i - 1], flight) }));
+}
+
+// ---------------------------------------------------------------------------
+// Option groups: flights on the same day between the same two airports are alternatives for one leg of the trip.
+// ---------------------------------------------------------------------------
+
+export type GroupLabel = "Outbound" | "Transfer" | "Return";
+export type FlightGroup<T> = {
+  /** date|from|to, or the flight's own id when it has no departure time (those are never grouped). */
+  key: string;
+  /** null when the trip has only one leg (nothing to tell apart). */
+  label: GroupLabel | null;
+  /** "2026-06-18", or "" when there is no departure time. */
+  date: string;
+  from: string;
+  to: string;
+  items: T[];
+};
+
+const code = (c: string | null | undefined) => c?.trim().toUpperCase() ?? "";
+
+/**
+ * Groups flights (sorted by departure) by local departure date and route, in order of first appearance. With two or more
+ * legs the first is the Outbound, the last one that flies back to where the first started is the Return, and the rest
+ * are Transfers (a secondary flight on the way).
+ */
+export function groupFlights<T extends Leg>(sorted: T[]): FlightGroup<T>[] {
+  const groups: FlightGroup<T>[] = [];
+  const byKey = new Map<string, FlightGroup<T>>();
+  for (const f of sorted) {
+    const date = f.departs_at && f.departs_at.length >= 10 ? f.departs_at.slice(0, 10) : "";
+    const key = date ? `${date}|${code(f.from_code)}|${code(f.to_code)}` : f.id;
+    let g = byKey.get(key);
+    if (!g) {
+      g = { key, label: null, date, from: code(f.from_code), to: code(f.to_code), items: [] };
+      byKey.set(key, g);
+      groups.push(g);
+    }
+    g.items.push(f);
+  }
+  if (groups.length >= 2) {
+    groups[0].label = "Outbound";
+    let ret = -1;
+    for (let i = groups.length - 1; i > 0; i--) {
+      if (groups[i].to && groups[i].to === groups[0].from) {
+        ret = i;
+        break;
+      }
+    }
+    for (let i = 1; i < groups.length; i++) groups[i].label = i === ret ? "Return" : "Transfer";
+  }
+  return groups;
+}
+
+/** The flight a group stands for: the one in the plan, else the first. */
+export const groupLead = <T extends { status: string }>(g: FlightGroup<T>): T => g.items.find((f) => inPlan(f.status)) ?? g.items[0];
+
+/**
+ * Picking one flight of a group: it goes into the plan (Planned, unless it already is: Priced, Booked and Done stay),
+ * and the other options that were in the plan step back to Maybe. Cancelled, Idea and Maybe ones are left alone.
+ */
+export function pickPatches<T extends { id: string; status: string }>(group: FlightGroup<T>, pickedId: string): { id: string; status: string }[] {
+  const out: { id: string; status: string }[] = [];
+  for (const f of group.items) {
+    if (f.id === pickedId) {
+      if (!inPlan(f.status) && f.status !== "Cancelled") out.push({ id: f.id, status: "Planned" });
+    } else if (f.status === "Planned" || f.status === "Priced") out.push({ id: f.id, status: "Maybe" });
+  }
+  return out;
 }
 
 /** "••••••" for a booking reference nobody should read. */

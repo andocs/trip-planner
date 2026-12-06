@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Coins, Receipt, Users } from "lucide-react";
+import { CalendarClock, CalendarDays, Coins, Receipt, Users } from "lucide-react";
 import { ChipGroup } from "@/components/ideas/chips";
 import { expenseShares, parseSplit, specToStore, splitProblem, type SplitSpec } from "@/lib/split";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +22,8 @@ import { optionalNumber, optionalText, requiredNumber, requiredText, str } from 
 import type { useSheet } from "@/lib/use-sheet";
 
 const Schema = z.object({
+  // Planned = not paid yet: counts in the Planned total, not in Spent (lib/calc.ts isPlannedExpense).
+  status: z.enum(["planned", "paid"]),
   spent_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
   description: requiredText("Description", 120),
   category_id: z.string().transform((v) => (v === "" ? null : v)),
@@ -96,6 +98,7 @@ export function ExpenseSheet({
     const r = sheet.row;
     const logged = !r && source ? expenseDefaults(source.kind, source.item, categories, localISODate()) : null;
     reset({
+      status: r?.status === "planned" ? "planned" : "paid",
       spent_on: r?.spent_on ?? logged?.spent_on ?? localISODate(),
       description: r?.description ?? logged?.description ?? "",
       category_id: r?.category_id ?? logged?.category_id ?? "",
@@ -151,7 +154,13 @@ export function ExpenseSheet({
     if (problem) return setError("split_mode", { message: problem });
     const split = travelers.length > 0 ? specToStore(spec, everyone) : null;
     // A rate only means something on a foreign-currency expense.
-    const v2 = { ...columns, rate: columns.currency === trip.foreign_currency ? columns.rate : null, split: split as never };
+    // An expense logged from a flight or stay is always paid: its amount is already in the plan through that booking.
+    const v2 = {
+      ...columns,
+      status: source || sheet.row?.source_table ? "paid" : columns.status,
+      rate: columns.currency === trip.foreign_currency ? columns.rate : null,
+      split: split as never,
+    };
     if (sheet.row) {
       update.mutate({ id: sheet.row.id, patch: v2 });
       sheet.close();
@@ -190,6 +199,28 @@ export function ExpenseSheet({
           : undefined
       }
     >
+      {!source && !sheet.row?.source_table && (
+        <FormGroup icon={CalendarClock} title="Status">
+          <Controller
+            control={control}
+            name="status"
+            render={({ field }) => (
+              <Segmented
+                label="Status"
+                value={field.value}
+                onChange={field.onChange}
+                options={[
+                  { value: "planned", label: "Planned" },
+                  { value: "paid", label: "Paid" },
+                ]}
+                className="w-full"
+              />
+            )}
+          />
+          <p className="text-sm text-fg-muted">Planned counts in the Planned total. Switch to Paid once it is settled.</p>
+        </FormGroup>
+      )}
+
       <FormGroup icon={Coins} title="Amount">
         <Field label="Amount" error={errors.amount?.message ?? errors.currency?.message}>
           {(p) => (

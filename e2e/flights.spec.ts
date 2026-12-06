@@ -112,6 +112,53 @@ test("a booked flight can be logged as an expense once", async ({ page }) => {
     .toBe(1);
 });
 
+test("two options for one leg: labels, only the pick counts in Fares, and picking swaps them", async ({ page }) => {
+  const fake = createFakeSupabase({ withSeed: true });
+  const base = fake.tables.get("flights")![0];
+  const row = (id: string, airline: string, no: string, from: string, to: string, dep: string, arr: string, status: string, fare: number) => ({
+    ...base,
+    id,
+    airline,
+    flight_no: no,
+    from_code: from,
+    to_code: to,
+    departs_at: dep,
+    arrives_at: arr,
+    dep_tz: null,
+    arr_tz: null,
+    status,
+    fare,
+    has_ref: false,
+    created_at: `2026-06-01T00:00:0${id.length}Z`,
+  });
+  fake.tables.set("flights", [
+    row("opt-a", "Cebu Pacific", "5J111", "MNL", "SIN", "2026-06-18T06:15", "2026-06-18T09:50", "Planned", 8000),
+    row("opt-b", "Singapore Airlines", "SQ222", "MNL", "SIN", "2026-06-18T13:40", "2026-06-18T17:20", "Maybe", 12000),
+    row("opt-c", "Cebu Pacific", "5J333", "SIN", "MNL", "2026-06-25T10:00", "2026-06-25T13:40", "Planned", 0),
+  ]);
+  await fake.install(page);
+  await page.goto("/flights");
+
+  await expect(page.getByText("Outbound", { exact: true })).toBeVisible();
+  await expect(page.getByText("Return", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 options")).toHaveCount(1);
+  // Fares counts the plan only: the Maybe option's 12,000 is left out.
+  await expect(page.getByText(/^Fares PHP 8,000(\.00)?$/)).toBeVisible();
+
+  // The pass is named "<from> to <to>, <airline> <number>, <status>".
+  const a = page.getByRole("article", { name: /^MNL to SIN, Cebu Pacific 5J111/ });
+  const b = page.getByRole("article", { name: /^MNL to SIN, Singapore Airlines SQ222/ });
+  await expect(a.getByText("Taking this one")).toBeVisible();
+  await expect(b.getByText("Taking this one")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Make MNL to SIN SQ222 the pick" }).click();
+  await expect(b.getByText("Taking this one")).toBeVisible();
+  await expect(a.getByText("Taking this one")).toHaveCount(0);
+  await expect.poll(() => fake.tables.get("flights")!.find((f) => f.id === "opt-b")!.status).toBe("Planned");
+  await expect.poll(() => fake.tables.get("flights")!.find((f) => f.id === "opt-a")!.status).toBe("Maybe");
+  await expect(page.getByText(/^Fares PHP 12,000(\.00)?$/)).toBeVisible();
+});
+
 test("with no flights there is an empty state", async ({ page }) => {
   const fake = createFakeSupabase({ withSeed: true });
   fake.tables.set("flights", []);

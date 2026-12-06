@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwipeRow } from "@/components/ui/swipe-row";
-import { withLayovers } from "@/lib/flights";
-import { formatMoney } from "@/lib/format";
+import { inPlan, plannedTotal } from "@/lib/calc";
+import { groupFlights, groupLead, layoverBetween, pickPatches } from "@/lib/flights";
+import { formatDay, formatMoney } from "@/lib/format";
 import { useFlightRefs } from "@/lib/queries/flights";
 import { useDeleteRow, useRows, useUpdateRow, type Row } from "@/lib/queries/table";
 import { safeHref } from "@/lib/utils";
@@ -34,8 +35,9 @@ export function Flights() {
   const { byFlight } = useFlightRefs();
   const update = useUpdateRow("flights", "flight");
   const sheet = useSheet<Flight>();
-  const total = flights.filter((f) => f.status !== "Cancelled").reduce((s, f) => s + Number(f.fare ?? 0), 0);
-  const rows = withLayovers(flights);
+  // Only flights in the plan count: of several options for one leg, the pick is Planned and the rest are Maybe.
+  const total = plannedTotal(flights, (f) => f.fare);
+  const groups = groupFlights(flights);
 
   return (
     <div className="space-y-4">
@@ -75,19 +77,48 @@ export function Flights() {
           </Card>
         ) : (
           <ul className="space-y-4">
-            {rows.map(({ flight: f, layover }) => (
-              <Fragment key={f.id}>
-                {layover && <LayoverPill minutes={layover.minutes} airport={layover.airport} />}
-                <li>
-                  <BoardingPass
-                    flight={f}
-                    bookingRef={byFlight.get(f.id)?.booking_ref ?? null}
-                    onOpen={() => sheet.openEdit(f)}
-                    onStatus={(status) => update.mutate({ id: f.id, patch: { status } })}
-                  />
-                </li>
-              </Fragment>
-            ))}
+            {groups.map((g, i) => {
+              // A connection between two legs is judged on the flight each stands for (the pick, else the first).
+              const layover = i === 0 ? null : layoverBetween(groupLead(groups[i - 1]), groupLead(g));
+              const options = g.items.length > 1;
+              return (
+                <Fragment key={g.key}>
+                  {layover && <LayoverPill minutes={layover.minutes} airport={layover.airport} />}
+                  {(g.label || options) && (
+                    <li className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 pt-2">
+                      {g.label && (
+                        <span className="font-mono text-[11px] font-bold tracking-[0.1em] text-fg-muted uppercase">{g.label}</span>
+                      )}
+                      <h3 className="font-display text-base font-extrabold tracking-tight">
+                        {g.from || "???"} to {g.to || "???"}
+                      </h3>
+                      {g.date && <span className="text-sm text-fg-muted">{formatDay(g.date, "MMM d")}</span>}
+                      {options && <span className="text-sm font-semibold text-fg-muted">{g.items.length} options</span>}
+                    </li>
+                  )}
+                  {g.items.map((f) => (
+                    <li key={f.id}>
+                      <BoardingPass
+                        flight={f}
+                        bookingRef={byFlight.get(f.id)?.booking_ref ?? null}
+                        onOpen={() => sheet.openEdit(f)}
+                        onStatus={(status) => update.mutate({ id: f.id, patch: { status } })}
+                        pick={
+                          options
+                            ? {
+                                picked: inPlan(f.status),
+                                onPick: () => {
+                                  for (const p of pickPatches(g, f.id)) update.mutate({ id: p.id, patch: { status: p.status as Flight["status"] } });
+                                },
+                              }
+                            : undefined
+                        }
+                      />
+                    </li>
+                  ))}
+                </Fragment>
+              );
+            })}
           </ul>
         )}
       </section>

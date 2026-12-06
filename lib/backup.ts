@@ -1,4 +1,4 @@
-import { homeAmount } from "@/lib/calc";
+import { homeAmount, isPlannedExpense } from "@/lib/calc";
 import type { ExportData } from "@/lib/export";
 
 /**
@@ -205,7 +205,7 @@ export function expensesCsv(d: ExportData): string {
   const t = d.trip;
   const traveler = new Map(d.travelers.map((x) => [x.id, x.name]));
   const category = new Map(d.categories.map((x) => [x.id, x.name]));
-  const header = ["Date", "Description", "Category", "Paid by", "Currency", "Amount", `Amount (${t.home_currency})`, "Rate used", "Note"];
+  const header = ["Date", "Description", "Category", "Paid by", "Currency", "Amount", `Amount (${t.home_currency})`, "Rate used", "Note", "Status"];
   const rows = [...d.expenses]
     .sort((a, b) => a.spent_on.localeCompare(b.spent_on) || a.created_at.localeCompare(b.created_at))
     .map((e) => [
@@ -218,6 +218,7 @@ export function expensesCsv(d: ExportData): string {
       Math.round(homeAmount(e, t) * 100) / 100,
       e.currency === t.foreign_currency ? Number(e.rate ?? t.rate) : "",
       e.note ?? "",
+      isPlannedExpense(e) ? "Planned" : "Paid",
     ]);
   return "﻿" + [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
