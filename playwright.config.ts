@@ -24,7 +24,8 @@ export default defineConfig({
     serviceWorkers: "block",
   },
   webServer: {
-    command: `npx next build && npx next start -p ${PORT}`,
+    // E2E_SKIP_BUILD=1 reuses the last build in .next-e2e (only valid if no app code changed since that build).
+    command: process.env.E2E_SKIP_BUILD ? `npx next start -p ${PORT}` : `npx next build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}/manifest.webmanifest`,
     reuseExistingServer: false,
     timeout: 400_000,
