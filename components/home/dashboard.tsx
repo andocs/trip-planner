@@ -49,7 +49,7 @@ function CountChip() {
       )}
     >
       <div className="font-display text-[28px] leading-none font-extrabold">{big}</div>
-      <div className="text-[11px] font-bold tracking-wide uppercase">{small}</div>
+      <div className="text-xs font-bold tracking-wide uppercase">{small}</div>
     </div>
   );
 }

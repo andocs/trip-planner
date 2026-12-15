@@ -115,7 +115,7 @@ export function ToggleRow({
 /** A small uppercase label that starts a group of fields. */
 export function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <h3 className="border-t border-border pt-4 font-mono text-[11px] font-bold tracking-[0.1em] text-fg-muted uppercase">
+    <h3 className="border-t border-border pt-4 font-mono text-xs font-bold tracking-[0.1em] text-fg-muted uppercase">
       {children}
     </h3>
   );

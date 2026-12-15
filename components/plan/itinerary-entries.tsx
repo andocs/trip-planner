@@ -66,7 +66,7 @@ function Thumb({ item, idea, images, urlOf, small }: { item: Item; idea?: Idea; 
   const cover = images[0];
   const placeholder = (
     <span className="absolute inset-0 grid place-items-center bg-surface-2 text-fg-muted ring-[1.5px] ring-line-strong ring-inset">
-      <span className="flex flex-col items-center gap-1 text-[11px] font-bold">
+      <span className="flex flex-col items-center gap-1 text-xs font-bold">
         <Icon className="size-6" strokeWidth={1.7} aria-hidden />
         {!small && "No photo"}
       </span>
@@ -132,7 +132,7 @@ export function StopCard({
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs font-bold text-fg-muted">
               <span>{item.at_time ? `${type} · ${formatTime(item.at_time)}` : type}</span>
-              {item.tentative && <span className="inline-flex min-h-5 items-center rounded-full px-2 font-sans text-[11px] ring-[1.5px] ring-line-strong">Tentative</span>}
+              {item.tentative && <span className="inline-flex min-h-5 items-center rounded-full px-2 font-sans text-xs ring-[1.5px] ring-line-strong">Tentative</span>}
               {idea?.dealBreaker && <MustFlag />}
             </p>
             <h3 className={cn("font-display text-[21px] leading-[1.12] font-extrabold tracking-tight text-balance", item.done && "text-fg-muted line-through")}>

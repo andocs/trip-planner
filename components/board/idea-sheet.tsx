@@ -291,7 +291,7 @@ export function IdeaSheet({
                   const name = people.name(v.user_id);
                   return (
                     <li key={v.id} className="inline-flex min-h-9 items-center gap-2 rounded-full bg-surface-2 py-1 pr-3 pl-1 text-sm font-bold">
-                      <Avatar name={name} className="size-7 text-[11px]" />
+                      <Avatar name={name} className="size-7 text-xs" />
                       {name}
                       <Icon className={`size-4 ${VOTE_COLOR[v.value as VoteValue] ?? ""}`} strokeWidth={3} aria-label={v.value} />
                     </li>

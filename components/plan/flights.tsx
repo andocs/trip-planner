@@ -87,7 +87,7 @@ export function Flights() {
                   {(g.label || options) && (
                     <li className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 pt-2">
                       {g.label && (
-                        <span className="font-mono text-[11px] font-bold tracking-[0.1em] text-fg-muted uppercase">{g.label}</span>
+                        <span className="font-mono text-xs font-bold tracking-[0.1em] text-fg-muted uppercase">{g.label}</span>
                       )}
                       <h3 className="font-display text-base font-extrabold tracking-tight">
                         {g.from || "???"} to {g.to || "???"}

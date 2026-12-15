@@ -43,7 +43,7 @@ function Stripes() {
 function Fact({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-2 p-2 lg:px-2.5">
-      <dt className="font-mono text-[11px] font-bold tracking-[0.1em] text-fg-muted uppercase">{label}</dt>
+      <dt className="font-mono text-xs font-bold tracking-[0.1em] text-fg-muted uppercase">{label}</dt>
       <dd
         className={cn(
           "truncate font-mono text-base font-bold tabular-nums",
@@ -159,7 +159,7 @@ export function BoardingPass({
             )}
           >
             {arr || "–:–"}
-            {plusDays > 0 && <sup className="ml-0.5 text-[11px] font-bold text-fg-muted">+{plusDays}</sup>}
+            {plusDays > 0 && <sup className="ml-0.5 text-xs font-bold text-fg-muted">+{plusDays}</sup>}
           </span>
           {f.arr_tz && <ZoneLine zone={f.arr_tz} at={f.arrives_at} />}
         </span>
@@ -223,7 +223,7 @@ export function BoardingPass({
       <div className="flex shrink-0 flex-col gap-3 p-[18px] pt-4 lg:w-[264px] lg:p-[22px]">
         {(ref || hidden || canEdit) && (
           <div className="flex flex-col gap-0.5">
-            <span className="font-mono text-[11px] font-bold tracking-[0.1em] text-fg-muted uppercase">
+            <span className="font-mono text-xs font-bold tracking-[0.1em] text-fg-muted uppercase">
               Booking ref
             </span>
             {hidden ? (

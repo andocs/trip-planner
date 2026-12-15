@@ -470,10 +470,10 @@ export function Itinerary() {
                     on ? "bg-[#ffb400] text-[#1a1100]" : big ? "bg-[#12392f]/80 backdrop-blur-sm" : "bg-white/15",
                   )}
                 >
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/25 font-mono text-[11px]">{number.get(it.id)}</span>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/25 font-mono text-xs">{number.get(it.id)}</span>
                   <span className="min-w-0 text-left leading-tight">
                     <span className="block max-w-[20ch] truncate">{it.activity}</span>
-                    {it.at_time && <span className="block text-[11px] font-medium opacity-85">{timeRange(it.at_time, it.duration_min)}</span>}
+                    {it.at_time && <span className="block text-xs font-medium opacity-85">{timeRange(it.at_time, it.duration_min)}</span>}
                   </span>
                 </button>
               );

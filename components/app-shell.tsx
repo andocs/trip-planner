@@ -161,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={tripHref(href)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors",
+                    "flex h-full flex-col items-center justify-center gap-0.5 text-xs font-bold transition-colors",
                     active ? "text-fg" : "text-fg-muted",
                   )}
                 >
@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-haspopup="dialog"
               aria-current={moreActive ? "page" : undefined}
               className={cn(
-                "flex h-full w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors",
+                "flex h-full w-full flex-col items-center justify-center gap-0.5 text-xs font-bold transition-colors",
                 moreActive ? "text-fg" : "text-fg-muted",
               )}
             >

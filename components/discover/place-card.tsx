@@ -50,7 +50,7 @@ export function PhotoTile({
         referrerPolicy="no-referrer"
         className="size-full object-cover"
       />
-      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-[var(--attrib-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--attrib-ink)]">
+      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-[var(--attrib-bg)] px-2 py-0.5 text-xs font-bold text-[var(--attrib-ink)]">
         {photo.kind === "wiki" ? "Wikimedia" : "Google"}
       </span>
     </span>

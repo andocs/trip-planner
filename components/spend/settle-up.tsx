@@ -67,7 +67,7 @@ function PayHow({ payment, to }: { payment: Payment | null; to: string }) {
           <button
             type="button"
             onClick={() => copy(l.key, l.value)}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface"
+            className="-my-1 inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface"
             aria-label={`Copy ${to}'s ${l.label} details`}
           >
             {copied === l.key ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}

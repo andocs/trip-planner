@@ -178,7 +178,7 @@ export function ExpenseLog({
         <div className="mt-2 hidden lg:block">
           <table className="w-full text-[15px]">
             <thead>
-              <tr className="border-b border-border text-left font-mono text-[11px] tracking-[0.1em] text-fg-muted uppercase">
+              <tr className="border-b border-border text-left font-mono text-xs tracking-[0.1em] text-fg-muted uppercase">
                 <th scope="col" className="px-3 py-2 font-bold">
                   Date
                 </th>
