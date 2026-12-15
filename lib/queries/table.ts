@@ -103,7 +103,8 @@ export function useDeleteRow<T extends ChildTable>(table: T, label = "item") {
   const qc = useQueryClient();
   const key = qk.table(table, trip.id);
 
-  return (row: Row<T>, description?: string) => {
+  // `after` runs once the delete has really happened (the Undo window closed), e.g. to remove a stored file. Best effort.
+  return (row: Row<T>, description?: string, after?: () => Promise<void>) => {
     const prev = qc.getQueryData<Row<T>[]>(key);
     void qc.cancelQueries({ queryKey: key });
     qc.setQueryData<Row<T>[]>(key, (old) => old?.filter((r) => r.id !== row.id));
@@ -113,6 +114,12 @@ export function useDeleteRow<T extends ChildTable>(table: T, label = "item") {
       if (error) {
         qc.setQueryData<Row<T>[]>(key, (old) => (old?.some((r) => r.id === row.id) ? old : [...(old ?? []), row]));
         toast.error(`Couldn't delete the ${label}: ${errorMessage(error)}`);
+      } else {
+        try {
+          await after?.();
+        } catch {
+          // The row is gone; a leftover file is picked up by the orphan clean-up.
+        }
       }
       void qc.invalidateQueries({ queryKey: key });
     };

@@ -225,15 +225,26 @@ export function useSetDecision() {
  */
 export function useConfirmIdea() {
   const trip = useTrip();
+  const qc = useQueryClient();
   const setDecision = useSetDecision();
   const updateHotel = useUpdateRow("hotel_ideas", "stay");
   return (idea: Idea) => {
-    setDecision(idea, "confirmed");
     // A stay is this same idea row with its booking filled in (nothing to insert): a stay that already is one is left alone.
     const booking = bookingForConfirm(idea, trip.start_date);
-    if (!booking) return;
-    updateHotel.mutate({ id: idea.id, patch: booking as never });
-    toast.success("Confirmed, and added to Stays.");
+    if (!booking) {
+      setDecision(idea, "confirmed");
+      return;
+    }
+    // One write for both the decision and the booking, so a failure can't leave a confirmed place that is not a stay.
+    updateHotel.mutate(
+      { id: idea.id, patch: { decision: "confirmed", ...booking } as never },
+      {
+        onSuccess: () => {
+          void qc.invalidateQueries({ queryKey: qk.table("itinerary_items", trip.id) });
+          toast.success("Confirmed, and added to Stays.");
+        },
+      },
+    );
   };
 }
 

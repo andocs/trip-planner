@@ -3,6 +3,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useCanEdit, useTrip } from "@/components/trip-gate";
+import { ok, runAll } from "@/lib/atomic";
 import { ideaKey, type IdeaTable, type PhotoOwner } from "@/lib/drafts";
 import { PhotoFileError, PROBLEM_TEXT, resizeForUpload } from "@/lib/photos/resize";
 import { BUCKET, MAX_PER_IDEA, byPosition, closeGaps, coverMoves, nextPosition } from "@/lib/photos/shared";
@@ -10,7 +11,7 @@ import type { WikiPhoto } from "@/lib/places/types";
 import { getSupabase } from "@/lib/supabase/client";
 import { errorMessage } from "@/lib/utils";
 import { qk } from "./keys";
-import { newId, useRows, type Row } from "./table";
+import { newId, useDeleteRow, useRows, type Row } from "./table";
 
 export type ImageRow = Row<"item_images">;
 
@@ -181,18 +182,30 @@ export function useUploadPhoto() {
   });
 }
 
-/** Remove a photo (and its file, for an upload). The next photo becomes the cover if the cover went. */
+/** What follows a deleted photo row: remove the stored file, then close the gap it left. Neither is worth failing for. */
+async function tidyAfterRemove(row: ImageRow, rest: ImageRow[]) {
+  const db = getSupabase();
+  if (row.storage_path) await db.storage.from(BUCKET).remove([row.storage_path]);
+  for (const m of closeGaps(rest)) await db.from("item_images").update({ position: m.position }).eq("id", m.id);
+}
+
+/**
+ * Remove a photo at once, with no Undo: for a photo added in a sheet that is being closed without saving.
+ * The row goes first; the file and the position gap are cleaned up afterwards and never fail the removal.
+ */
 export function useRemovePhoto() {
   const done = useInvalidate();
   const { byIdea } = useImages();
   return useMutation({
     mutationFn: async (row: ImageRow) => {
-      const db = getSupabase();
-      const del = await db.from("item_images").delete().eq("id", row.id);
+      const del = await getSupabase().from("item_images").delete().eq("id", row.id);
       if (del.error) throw del.error;
-      if (row.storage_path) await db.storage.from(BUCKET).remove([row.storage_path]);
       const rest = (byIdea.get(ideaKey(row.item_table as IdeaTable, row.item_id)) ?? []).filter((r) => r.id !== row.id);
-      for (const m of closeGaps(rest)) await db.from("item_images").update({ position: m.position }).eq("id", m.id);
+      try {
+        await tidyAfterRemove(row, rest);
+      } catch {
+        // The row is gone; a leftover file is picked up by the orphan clean-up.
+      }
     },
     onSuccess: () => {
       done();
@@ -202,16 +215,36 @@ export function useRemovePhoto() {
   });
 }
 
-/** Make a photo the card's cover (position 0); the others keep their order. */
+/**
+ * Remove a photo the owner chose to delete, with the usual 6-second Undo. The photo disappears at once; the row, the
+ * stored file and the position gap are only dealt with after the Undo window, so Undo brings back everything.
+ */
+export function useRemovePhotoWithUndo() {
+  const del = useDeleteRow("item_images", "photo");
+  const { byIdea } = useImages();
+  return (row: ImageRow) => {
+    const rest = (byIdea.get(ideaKey(row.item_table as IdeaTable, row.item_id)) ?? []).filter((r) => r.id !== row.id);
+    del(row, "the photo", () => tidyAfterRemove(row, rest));
+  };
+}
+
+/** Make a photo the card's cover (position 0); the others keep their order. If a save fails the earlier ones are put back. */
 export function useMakeCover() {
   const done = useInvalidate();
   return useMutation({
     mutationFn: async ({ rows, id }: { rows: ImageRow[]; id: string }) => {
       const db = getSupabase();
-      for (const m of coverMoves(rows, id)) {
-        const { error } = await db.from("item_images").update({ position: m.position }).eq("id", m.id);
-        if (error) throw error;
-      }
+      const setPosition = (rowId: string, position: number) =>
+        ok(db.from("item_images").update({ position }).eq("id", rowId));
+      await runAll(
+        coverMoves(rows, id).map((m) => ({
+          run: () => setPosition(m.id, m.position),
+          undo: async () => {
+            const old = rows.find((r) => r.id === m.id);
+            if (old) await setPosition(old.id, old.position);
+          },
+        })),
+      );
     },
     onSuccess: done,
     onError: (e) => toast.error(`Couldn't change the cover: ${errorMessage(e)}`),
