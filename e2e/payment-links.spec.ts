@@ -40,7 +40,7 @@ test("Settings: payment details are saved on the traveler, and a bad handle is r
   const fake = createFakeSupabase({ withSeed: true });
   twoTravelers(fake);
   await fake.install(page);
-  await page.goto("/settings");
+  await page.goto("/settings?tab=people");
   await page.getByRole("button", { name: "Edit Ana" }).click();
   const sheet = page.getByRole("dialog", { name: "Edit traveler" });
   await sheet.getByLabel("GCash").fill("call me");

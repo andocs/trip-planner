@@ -187,13 +187,13 @@ export function Stays() {
                       ]}
                     />
                     {s.total !== null && (
-                      <p className="mt-auto flex items-baseline justify-between gap-3 border-t border-border pt-2.5">
-                        <span className="font-mono text-lg font-bold tabular-nums">
+                      <p className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border pt-2.5">
+                        <span className="font-mono text-lg font-bold whitespace-nowrap tabular-nums">
                           {ppn !== null ? formatMoney(ppn, cur) : formatMoney(s.total, cur)}
                           <small className="font-sans text-[13px] font-medium text-fg-muted"> / {ppn !== null ? "night" : "stay"}</small>
                         </span>
                         {ppn !== null && (
-                          <span className="text-[13px] text-fg-muted">
+                          <span className="text-[13px] whitespace-nowrap text-fg-muted">
                             total <b className="font-mono text-fg">{formatMoney(s.total, cur)}</b>
                           </span>
                         )}

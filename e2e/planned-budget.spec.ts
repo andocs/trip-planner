@@ -77,7 +77,7 @@ test("a ticked sight and a ticked food place with a service charge join Planned"
 
   // A sight: entrance fee 1,000 per person, counted in the plan -> 1,000 x travelers.
   await page.goto("/places?cat=sight");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add idea" }).click();
   const sight = page.getByRole("dialog", { name: "Add place" });
   await sight.getByLabel("Name", { exact: true }).fill("Trang An boat tour");
   await sight.getByLabel("Entrance fee per person").fill("1000");
@@ -92,7 +92,7 @@ test("a ticked sight and a ticked food place with a service charge join Planned"
 
   // A food place: 2 x 150 + 1 x 100 = 400, plus 10 % service = 440 (dishes win over any per-person price).
   await page.goto("/places?cat=food");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add idea" }).click();
   const food = page.getByRole("dialog", { name: "Add place" });
   await food.getByLabel("Name", { exact: true }).fill("Bun cha dinner");
   await food.getByRole("button", { name: "Add a dish" }).click();

@@ -221,7 +221,7 @@ export function ExpenseSheet({
         </FormGroup>
       )}
 
-      <FormGroup icon={Coins} title="Amount">
+      <FormGroup icon={Coins} title="How much">
         <Field label="Amount" error={errors.amount?.message ?? errors.currency?.message}>
           {(p) => (
             <div className="space-y-2">

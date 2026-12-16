@@ -449,7 +449,7 @@ test("Add place: photos can be added before the place is saved", async ({ page }
   const fake = createFakeSupabase({ withSeed: true });
   await fake.install(page);
   await page.goto("/places");
-  await page.getByRole("button", { name: "Add" }).first().click();
+  await page.getByRole("button", { name: "Add idea" }).click();
   const sheet = page.getByRole("dialog", { name: "Add place" });
   await expect(sheet.getByRole("heading", { name: "Links and photos" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Add a photo" })).toBeVisible();

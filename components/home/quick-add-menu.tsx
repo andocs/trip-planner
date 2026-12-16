@@ -1,6 +1,7 @@
 "use client";
 
-import { Backpack, CalendarPlus, MapPinPlus, Receipt, UserPlus, type LucideIcon } from "lucide-react";
+import { Backpack, CalendarPlus, Lightbulb, MapPinPlus, Receipt, UserPlus, type LucideIcon } from "lucide-react";
+import { openAddIdea } from "@/components/board/capture-host";
 import { PackingSheet } from "@/components/pack/packing";
 import { ItinerarySheet } from "@/components/plan/itinerary-sheet";
 import { DestinationSheet } from "@/components/settings/destinations-section";
@@ -38,6 +39,13 @@ export function QuickAddMenu({
   };
 
   const actions: Action[] = [
+    {
+      key: "idea",
+      label: "Idea",
+      hint: "A hotel, food spot or sight for the board",
+      icon: Lightbulb,
+      open: go(() => openAddIdea()),
+    },
     { key: "expense", label: "Expense", hint: "Log something you paid for", icon: Receipt, open: go(expense.openAdd) },
     {
       key: "activity",

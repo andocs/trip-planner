@@ -356,7 +356,7 @@ function IdeaForm({
       </FormGroup>
 
       <FormGroup icon={Coins} title="Price">
-        <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1.25fr)_minmax(0,1fr)] items-end gap-3">
+        <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.25fr)_minmax(0,1.1fr)] items-end gap-3">
           <Field label={COST_LABEL[kind]} error={errors.cost?.message}>
             {(p) => <Input {...p} {...register("cost")} inputMode="decimal" placeholder="0" />}
           </Field>

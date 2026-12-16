@@ -38,10 +38,13 @@ export function BudgetTiles({ budget }: { budget: Budget }) {
             }`
           : "Set a total budget in Settings."}
       </p>
-      <Progress value={budget.percent} tone="coral" label="Budget used" className="h-2" />
-      <p className="text-sm text-fg-muted">
-        {budget.budget > 0 ? `${formatPercent(budget.percent)} of budget used.` : "Set a total budget in Settings."}
-      </p>
+      {/* With no budget the line above already says so; a second bar and the same sentence again add nothing. */}
+      {budget.budget > 0 && (
+        <>
+          <Progress value={budget.percent} tone="coral" label="Budget used" className="h-2" />
+          <p className="text-sm text-fg-muted">{formatPercent(budget.percent)} of budget used.</p>
+        </>
+      )}
     </Card>
   );
 }

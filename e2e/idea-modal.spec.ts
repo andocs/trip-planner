@@ -10,7 +10,7 @@ test("owner: add a stay with its details; the card shows the key facts", async (
   await fake.install(page);
   await page.goto("/places?cat=stay");
 
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add idea" }).click();
   const modal = page.getByRole("dialog", { name: "Add place" });
   await modal.getByLabel("Name", { exact: true }).fill("Canal view hostel");
   await modal.getByLabel("Location or area").fill("Hoan Kiem");
@@ -58,7 +58,7 @@ test("owner: add a food place; switching category keeps the name; the must-do fl
   await fake.install(page);
   await page.goto("/places");
 
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add idea" }).click();
   await expect(page.getByRole("dialog", { name: "Add place" })).toBeVisible();
   const modal = page.getByRole("dialog");
   await modal.getByLabel("Name", { exact: true }).fill("Pho Gia Truyen");
@@ -88,7 +88,7 @@ test("owner: add a food place; switching category keeps the name; the must-do fl
 test("a name is required, and a bad number is refused", async ({ page }) => {
   await createFakeSupabase({ withSeed: true }).install(page);
   await page.goto("/places?cat=sight");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Add idea" }).click();
   const modal = page.getByRole("dialog", { name: "Add place" });
   await modal.getByRole("button", { name: "Add", exact: true }).click();
   await expect(modal.getByText("Name is required")).toBeVisible();

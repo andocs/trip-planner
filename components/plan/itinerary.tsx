@@ -360,6 +360,7 @@ export function Itinerary() {
             stops={routeStops}
             arrows
             requireContent
+            raiseNote
             interactive
             cooperative
             label="Route through the stops"

@@ -6,7 +6,7 @@ const TOKEN = "t".repeat(36);
 test("owner: create a view-only link, replace it, then stop sharing", async ({ page }) => {
   const fake = createFakeSupabase({ withSeed: true });
   await fake.install(page);
-  await page.goto("/settings");
+  await page.goto("/settings?tab=people");
 
   await expect(page.getByLabel("View-only link")).toHaveCount(0);
   await page.getByRole("button", { name: "Create a view-only link" }).click();

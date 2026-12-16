@@ -98,7 +98,7 @@ test("signing out deletes what was saved on the device", async ({ page }) => {
   expect(await page.evaluate(() => caches.keys().then((k) => k.some((n) => n.startsWith("tp-"))))).toBe(true);
 
   // The real sign-out path runs clearOfflineData before the session goes.
-  await page.goto("/settings");
+  await page.goto("/settings?tab=app");
   await page.getByRole("button", { name: /sign out/i }).first().click();
   // Signing out ends with a page navigation (so a check can land mid-navigation: retry it), then nothing may be left.
   await expect.poll(() => savedCopy(page).catch(() => true), { timeout: 15_000 }).toBe(false);
