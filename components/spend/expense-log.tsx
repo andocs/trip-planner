@@ -185,9 +185,6 @@ export function ExpenseLog({
                 <th scope="col" className="px-3 py-2 font-bold">
                   Description
                 </th>
-                <th scope="col" className="px-3 py-2 font-bold">
-                  Category
-                </th>
                 <th scope="col" className="px-3 py-2 font-bold whitespace-nowrap">
                   Paid by
                 </th>
@@ -215,8 +212,11 @@ export function ExpenseLog({
                         {e.description}
                       </RowEdit>
                       {isPlannedExpense(e) && <StatusBadge status="Planned" className="ml-2" />}
+                      {/* The category sits under the name, so the name gets the width a separate column used to take. */}
+                      <span className="block text-[13px] font-normal text-fg-muted">
+                        {(e.category_id && catName.get(e.category_id)) || "No category"}
+                      </span>
                     </td>
-                    <td className="px-3 py-3">{(e.category_id && catName.get(e.category_id)) || "–"}</td>
                     <td className="px-3 py-3">{(e.paid_by && payerName.get(e.paid_by)) || "–"}</td>
                     <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                       <span className="font-semibold">{formatMoney(homeAmount(e, trip), trip.home_currency)}</span>

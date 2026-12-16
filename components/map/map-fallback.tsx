@@ -13,7 +13,7 @@ export function MapFallback({ className }: { className?: string }) {
           <path d="M762 218L800 212L812 258L790 304L772 262Z" />
         </g>
       </svg>
-      <p className="absolute bottom-3 left-3 w-max max-w-[80%] rounded-full bg-surface px-4 py-2 text-sm font-bold text-fg-muted shadow-float">
+      <p className="absolute bottom-3 left-3 z-10 w-max max-w-[80%] rounded-full bg-surface px-4 py-2 text-sm font-bold text-fg-muted shadow-float">
         Map unavailable here. Search still works.
       </p>
     </div>
