@@ -62,7 +62,7 @@ function useDismissed(tripId: string) {
  * that is not booked, tickets or a table still to book) come first and can be dismissed on this device; the
  * owner's own notes from Pack follow. Nothing shows until there is something to say.
  */
-export function RemindersCard() {
+export function RemindersCard({ className }: { className?: string }) {
   const trip = useTrip();
   const stays = useStays();
   const notes = useRows("reminders");
@@ -82,7 +82,7 @@ export function RemindersCard() {
   const more = auto.length - shown.length + Math.max(0, mine.length - room);
 
   return (
-    <Card className="px-3.5 py-1.5 lg:px-4" aria-label="Reminders">
+    <Card className={cn("px-3.5 py-1.5 lg:px-4", className)} aria-label="Reminders">
       <div className="flex items-center justify-between">
         <CardTitle className="pt-2.5 pb-1">Reminders</CardTitle>
         <Link href="/pack?tab=reminders" className="inline-flex min-h-11 items-center text-sm font-bold text-teal">

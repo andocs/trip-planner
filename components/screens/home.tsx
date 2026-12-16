@@ -2,6 +2,8 @@
 
 import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { PhoneTrip } from "@/components/app-shell";
 import { BudgetBlock, NextUp, RouteMap, StopsCard, TripTitle } from "@/components/home/dashboard";
 import { PlannedVsSpentCard, ReadinessCard, SpendDonutCard } from "@/components/home/home-cards";
 import { QuickAdd } from "@/components/home/quick-add";
@@ -9,8 +11,18 @@ import { RemindersCard } from "@/components/home/reminders-card";
 import { TransfersList } from "@/components/spend/settle-up";
 import { PageSkeleton } from "@/components/trip-gate";
 import { Card, CardTitle } from "@/components/ui/card";
+import { Segmented } from "@/components/ui/segmented";
 import { ViewOnlyBanner } from "@/components/view-only-banner";
 import { useBudget } from "@/lib/queries/budget";
+import { cn } from "@/lib/utils";
+import { setTabParam } from "@/lib/tab-param";
+
+type Tab = "trip" | "money" | "prep";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "trip", label: "Trip" },
+  { value: "money", label: "Money" },
+  { value: "prep", label: "Prep" },
+];
 
 /**
  * Home. Phone: a map strip with the sheet of numbers lifted over it. Desktop: a 12-column grid,
@@ -18,7 +30,14 @@ import { useBudget } from "@/lib/queries/budget";
  */
 function Home() {
   const budget = useBudget();
+  const params = useSearchParams();
   if (budget.isPending) return <PageSkeleton />;
+
+  // Phones show one tab at a time under the budget numbers (the tab is in the address, ?tab=money); from lg up everything
+  // shows, as before. Trip: next up and stops. Money: the charts and who owes whom. Prep: reminders and getting ready.
+  const raw = params.get("tab");
+  const tab: Tab = raw === "money" || raw === "prep" ? raw : "trip";
+  const only = (t: Tab) => (tab === t ? undefined : "max-lg:hidden");
 
   const owes = (
     <Card>
@@ -47,6 +66,7 @@ function Home() {
           className="relative order-1 -mx-4 -mt-4 h-[220px] overflow-hidden bg-[var(--sea)] lg:mx-0 lg:mt-0 lg:h-[420px] lg:rounded-3xl"
         >
           <RouteMap bottomInset={150} />
+          <PhoneTrip className="absolute top-4 right-[4.5rem] left-4 z-10" />
           <Link
             href="/settings"
             aria-label="Trip settings"
@@ -58,13 +78,13 @@ function Home() {
             <TripTitle travelers={budget.travelers} />
           </div>
         </section>
-        <div className="order-3 min-w-0">
+        <div className={cn("order-3 min-w-0", only("money"))}>
           <PlannedVsSpentCard budget={budget} />
         </div>
-        <div className="order-4 min-w-0">
+        <div className={cn("order-4 min-w-0", only("money"))}>
           <SpendDonutCard budget={budget} />
         </div>
-        <div className="order-6 min-w-0">{owes}</div>
+        <div className={cn("order-6 min-w-0", only("money"))}>{owes}</div>
       </div>
 
       <div className="contents lg:col-span-4 lg:block lg:space-y-4">
@@ -77,11 +97,18 @@ function Home() {
           <div className="lg:rounded-[20px] lg:bg-surface lg:p-4 lg:shadow-card">
             <BudgetBlock budget={budget} />
           </div>
-          <NextUp budget={budget} />
-          <RemindersCard />
-          <StopsCard />
+          <Segmented<Tab>
+            label="Home section"
+            value={tab}
+            onChange={(t) => setTabParam(t === "trip" ? null : t)}
+            options={TABS}
+            className="flex w-full lg:hidden"
+          />
+          <NextUp budget={budget} className={only("trip")} />
+          <RemindersCard className={only("prep")} />
+          <StopsCard className={only("trip")} />
         </div>
-        <div className="order-5 min-w-0">
+        <div className={cn("order-5 min-w-0", only("prep"))}>
           <ReadinessCard />
         </div>
       </div>

@@ -27,7 +27,7 @@ test("owner: Home lists what needs doing, soonest first, and a dismissal sticks"
   const fake = createFakeSupabase({ withSeed: true });
   seedPlan(fake);
   await fake.install(page);
-  await page.goto("/");
+  await page.goto("/?tab=prep");
 
   const card = page.getByRole("region", { name: "Reminders" });
   await expect(card.getByText("Check-in tomorrow")).toBeVisible();
@@ -53,7 +53,7 @@ test("a reminder opens the place it is about", async ({ page }) => {
   const fake = createFakeSupabase({ withSeed: true });
   seedPlan(fake);
   await fake.install(page);
-  await page.goto("/");
+  await page.goto("/?tab=prep");
   await page.getByRole("region", { name: "Reminders" }).getByRole("link", { name: /Tickets needed/ }).click();
   await expect(page).toHaveURL(/\/places\?cat=sight&idea=attractions:/);
   await expect(page.getByRole("dialog", { name: "One Pillar Pagoda" })).toBeVisible();
@@ -63,7 +63,7 @@ test("viewer: sees the reminders too", async ({ page }) => {
   const fake = createFakeSupabase({ withSeed: true, role: "viewer" });
   seedPlan(fake);
   await fake.install(page);
-  await page.goto("/");
+  await page.goto("/?tab=prep");
   const card = page.getByRole("region", { name: "Reminders" });
   await expect(card.getByText("Check-in tomorrow")).toBeVisible();
   await expect(card.getByText("Tickets needed")).toBeVisible();
@@ -75,7 +75,7 @@ test("with nothing to remind about and no notes, the card is not there", async (
   fake.tables.set("reminders", []);
   fake.tables.set("itinerary_items", []);
   await fake.install(page);
-  await page.goto("/");
+  await page.goto("/?tab=prep");
   await expect(page.getByRole("heading", { name: "Getting ready" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Reminders" })).toHaveCount(0);
 });
@@ -88,7 +88,7 @@ test("Home warns about an upcoming day that is packed, and it opens the itinerar
   fake.tables.set("itinerary_items", [{ ...base, id: "long-1", day: 2, on_date: "2026-06-17", duration_min: 660, kind: "stop", position: 1000, tentative: false }]);
   fake.stayRows().forEach((s) => Object.assign(s, { stay_status: "Booked", check_in: "2026-07-20", check_out: "2026-07-22", details: {} }));
   await fake.install(page);
-  await page.goto("/");
+  await page.goto("/?tab=prep");
   const card = page.getByRole("region", { name: "Reminders" });
   await expect(card.getByText("Day 2 is packed")).toBeVisible();
   await expect(card.getByText("11h planned, over 10h")).toBeVisible();

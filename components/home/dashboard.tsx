@@ -151,7 +151,7 @@ export function BudgetBlock({ budget }: { budget: Budget }) {
 }
 
 /** The owner's setup checklist. Hidden from viewers and once every item is done. */
-export function NextUp({ budget }: { budget: Budget }) {
+export function NextUp({ budget, className }: { budget: Budget; className?: string }) {
   const trip = useTrip();
   const stops = useRows("destinations");
   const flights = useRows("flights");
@@ -171,7 +171,7 @@ export function NextUp({ budget }: { budget: Budget }) {
   if (allDone) return null;
   return (
     <EditOnly>
-      <Card className="px-3.5 py-1.5 lg:px-4">
+      <Card className={cn("px-3.5 py-1.5 lg:px-4", className)}>
         <CardTitle className="pt-2.5 pb-1">Next up</CardTitle>
         <ul>
           {items.map((it) => (
@@ -211,11 +211,11 @@ export function routeUrl(dests: { city: string; country: string | null }[]) {
 }
 
 /** The stops as a list: always there, whether or not the map works. */
-export function StopsCard() {
+export function StopsCard({ className }: { className?: string }) {
   const { data: dests = [], isPending } = useRows("destinations", bySort);
-  if (isPending) return <Skeleton className="h-32" />;
+  if (isPending) return <Skeleton className={cn("h-32", className)} />;
   return (
-    <Card>
+    <Card className={className}>
       <div className="flex items-center justify-between gap-2">
         <CardTitle>Stops</CardTitle>
         {dests.length > 1 && (

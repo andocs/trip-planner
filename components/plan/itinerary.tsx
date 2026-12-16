@@ -27,6 +27,7 @@ import { itineraryProgress, tripLength } from "@/lib/calc";
 import { formatDateRange, formatDay, timeRange } from "@/lib/format";
 import {
   dayOf,
+  dateOfItem,
   dayTotals,
   directionsUrl,
   groupDays,
@@ -337,7 +338,8 @@ export function Itinerary() {
 
   const dayLabelOf = (it: ItineraryItem): string => {
     const d = dayOf(it, start);
-    return d === null ? "No day yet" : `Day ${d}${it.on_date ? ` · ${formatDay(it.on_date)}` : ""}`;
+    const date = dateOfItem(it, start);
+    return d === null ? "No day yet" : `Day ${d}${date ? ` · ${formatDay(date)}` : ""}`;
   };
 
   const dayStops = shown.flatMap((e) => (e.kind === "item" && isStop(e.item) ? [e.item] : []));

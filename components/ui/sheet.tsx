@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Drawer } from "vaul";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
@@ -57,15 +57,45 @@ function Body({ children, footer }: Pick<SheetProps, "children" | "footer">) {
   );
 }
 
+/**
+ * Sheets are opened by state, not by a Dialog trigger, so Radix has no button to give focus back to and focus fell to the page
+ * when a sheet closed. This remembers the element that had focus when the sheet opened and returns focus to it on close
+ * (if it is still on the page). Layout effects of this component run before Radix moves focus into the sheet.
+ */
+function useRestoreFocus(open: boolean) {
+  const opener = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const a = document.activeElement;
+    opener.current = a instanceof HTMLElement && a !== document.body ? a : null;
+  }, [open]);
+  return (e: Event) => {
+    e.preventDefault();
+    const el = opener.current;
+    opener.current = null;
+    if (el?.isConnected) el.focus({ preventScroll: true });
+  };
+}
+
 const closeClass =
   "-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg";
 
 function BottomSheet({ open, onOpenChange, title, description, children, footer, className, headerExtra, badge }: SheetProps) {
+  const restoreFocus = useRestoreFocus(open);
+  const content = useRef<HTMLDivElement>(null);
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--scrim)]" />
         <Drawer.Content
+          ref={content}
+          tabIndex={-1}
+          // Focus starts on the sheet itself, so Tab moves through the sheet and the focus trap holds (it did not on phones).
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            content.current?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={restoreFocus}
           className={cn(
             "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[28px] bg-surface shadow-[var(--shadow-sheet)] outline-none",
             className,
@@ -99,11 +129,13 @@ function BottomSheet({ open, onOpenChange, title, description, children, footer,
 }
 
 function CenteredDialog({ open, onOpenChange, title, description, children, footer, className, side, headerExtra, badge }: SheetProps) {
+  const restoreFocus = useRestoreFocus(open);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--scrim)]" />
         <Dialog.Content
+          onCloseAutoFocus={restoreFocus}
           className={cn(
             "fixed z-50 flex flex-col bg-surface outline-none",
             side
