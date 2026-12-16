@@ -20,6 +20,7 @@ import { TripSwitcher } from "@/components/trips/trip-switcher";
 import { Board } from "@/components/ui/flap-digits";
 import { Sheet } from "@/components/ui/sheet";
 import { daysToGo, localISODate } from "@/lib/calc";
+import { useTrip } from "@/components/trip-gate";
 import { useTripHref } from "@/lib/open-trip";
 import { useActiveTrip } from "@/lib/queries/trip";
 import { screenPath } from "@/lib/trip-path";
@@ -48,11 +49,8 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? p === "/" : p.startsWith(href);
 }
 
-/** The open trip's name and its board counter (days to go, the day number, or a tick). Null until a trip is loaded. */
-function useTripFace() {
-  const trip = useActiveTrip().data;
-  const today = useClientValue(localISODate, null);
-  if (!trip) return null;
+/** The open trip's name and its board counter (days to go, the day number, or a tick). `today` is null until the browser knows it. */
+function faceOf(trip: { name: string; start_date: string | null; end_date: string | null }, today: string | null) {
   const c = today ? daysToGo(today, trip.start_date, trip.end_date) : null;
   const [value, caption] =
     !c || c.kind === "unset"
@@ -63,6 +61,13 @@ function useTripFace() {
           ? [String(c.n), `of ${c.of} days`]
           : ["✓", "trip completed"];
   return { name: trip.name, value, caption };
+}
+
+/** Null until a trip is loaded. */
+function useTripFace() {
+  const trip = useActiveTrip().data;
+  const today = useClientValue(localISODate, null);
+  return trip ? faceOf(trip, today) : null;
 }
 
 /** Desktop rail header: the trip switcher, with the board counter. Renders nothing until a trip is loaded. */
@@ -85,8 +90,12 @@ function RailTrip() {
 
 /** Phones have no rail: the same switcher as a chip. Home puts it inside the map, level with the settings button. */
 export function PhoneTrip({ className }: { className?: string }) {
-  const face = useTripFace();
-  if (!face || !isSupabaseConfigured()) return null;
+  // The trip comes from the page's own context (the server snapshot, the same in the server HTML and the first browser render),
+  // never from a query that is empty on the server but already filled in the browser: that mismatch broke hydration.
+  const trip = useTrip();
+  const today = useClientValue(localISODate, null);
+  if (!isSupabaseConfigured()) return null;
+  const face = faceOf(trip, today);
   return (
     <div className={cn("flex items-center gap-3 lg:hidden", className)}>
       <TripSwitcher mode="sheet" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-surface py-1 pr-3 pl-1.5 font-bold shadow-card">
