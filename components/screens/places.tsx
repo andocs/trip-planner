@@ -2,9 +2,12 @@
 
 import { useSearchParams } from "next/navigation";
 import { Board } from "@/components/board/board";
+import { addKindFor, openAddIdea } from "@/components/board/capture-host";
 import { Discover } from "@/components/discover/discover";
 import { useCanEdit } from "@/components/trip-gate";
+import { PageAdd } from "@/components/ui/page-add";
 import { ViewOnlyBanner } from "@/components/view-only-banner";
+import { useIdeas } from "@/lib/queries/ideas";
 import { Segmented } from "@/components/ui/segmented";
 import { setSearchParam, setTabParam } from "@/lib/tab-param";
 
@@ -19,10 +22,15 @@ function Places() {
   const canEdit = useCanEdit();
   // The API and the database refuse Discover to anyone else too.
   const tab: Tab = params.get("tab") === "discover" && canEdit ? "discover" : "board";
+  // With no ideas yet the empty card holds the add buttons, so the title row has none.
+  const { ideas } = useIdeas();
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Places</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Places</h1>
+        {tab === "board" && ideas.length > 0 && <PageAdd label="Add idea" hint="N" onClick={() => openAddIdea({ kind: addKindFor(params.get("cat")) })} />}
+      </div>
       {canEdit && (
         <Segmented<Tab>
           label="Places section"

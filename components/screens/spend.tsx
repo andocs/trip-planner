@@ -9,6 +9,7 @@ import { SettleUp } from "@/components/spend/settle-up";
 import { PageSkeleton } from "@/components/trip-gate";
 import { ViewOnlyBanner } from "@/components/view-only-banner";
 import { Fab } from "@/components/ui/fab";
+import { PageAdd } from "@/components/ui/page-add";
 import { Segmented } from "@/components/ui/segmented";
 import { useBudget } from "@/lib/queries/budget";
 import type { Row } from "@/lib/queries/table";
@@ -33,7 +34,10 @@ function Spend() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Spend</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Spend</h1>
+        {budget.expenses.length > 0 && <PageAdd label="Add expense" onClick={sheet.openAdd} />}
+      </div>
       <BudgetTiles budget={budget} />
       <Segmented<View>
         label="Spend view"
@@ -62,7 +66,7 @@ function Spend() {
           </div>
         </div>
       </div>
-      <Fab label="Add expense" onClick={sheet.openAdd} />
+      {budget.expenses.length > 0 && <Fab label="Add expense" className="lg:hidden" onClick={sheet.openAdd} />}
       {sheet.mounted && <ExpenseSheet sheet={sheet} categories={budget.categories} travelers={budget.travelers} />}
     </div>
   );

@@ -32,7 +32,7 @@ import { useUser } from "@/lib/queries/trip";
 import { setSearchParam } from "@/lib/tab-param";
 import { cn } from "@/lib/utils";
 import { OtherMenus } from "@/components/places/menu-panel";
-import { openAddIdea } from "./capture-host";
+import { addKindFor, openAddIdea } from "./capture-host";
 import { IdeaCard } from "./idea-card";
 
 // Loaded when it is first opened: the sheet and its form code are large and most visits never open it.
@@ -90,7 +90,6 @@ export function Board() {
   const usage = itineraryUsage(itineraryRows.data ?? [], trip.start_date);
   const askAddStop = (idea: Idea) => (usage.get(idea.key)?.length ? setReadd(idea) : setStopFor(idea));
   const [editing, setEditing] = useState<Idea | null>(null);
-  const [adding, setAdding] = useState<IdeaKind | null>(null);
   const cities = [...new Set(ideas.map((i) => i.city).filter(Boolean) as string[])].sort();
 
   const me = user.data?.id;
@@ -119,19 +118,21 @@ export function Board() {
 
   return (
     <div className="space-y-3.5">
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+      {/* lg:flex-wrap: when the tabs, type chips, Add and Sort do not fit on one line the chips move below the tabs, never cut off. */}
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <Segmented<Decision>
           label="Show"
           value={decision}
           onChange={setDecisionTab}
-          className="flex w-full lg:w-auto lg:min-w-[26rem]"
+          className="flex w-full lg:w-auto lg:min-w-88"
+          itemClassName="px-2 whitespace-nowrap sm:px-4"
           options={[
             { value: "draft", label: `Draft ${counts.draft}` },
             { value: "confirmed", label: `Confirmed ${counts.confirmed}` },
             { value: "dropped", label: `Dropped ${counts.dropped}` },
           ]}
         />
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-1 lg:flex-nowrap">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:min-w-184 lg:flex-1 lg:flex-nowrap">
           <div
             role="group"
             aria-label="Type"
@@ -153,12 +154,6 @@ export function Board() {
               </button>
             ))}
           </div>
-          <EditOnly>
-            <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setAdding(kind === "all" ? "stay" : kind)}>
-              <Plus className="size-4" aria-hidden />
-              Add
-            </Button>
-          </EditOnly>
           <label className="relative ml-auto shrink-0">
             <span className="sr-only">Sort</span>
             <ArrowUpDown
@@ -195,10 +190,16 @@ export function Board() {
               : "When the owner adds hotels, food spots and sights you can vote and comment here."}
           </p>
           <EditOnly>
-            <Button onClick={() => openAddIdea({ paste: true })}>
-              <ClipboardPaste className="size-[18px]" aria-hidden />
-              Paste several ideas
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <Button onClick={() => openAddIdea({ kind: addKindFor(rawCat) })}>
+                <Plus className="size-[18px]" aria-hidden />
+                Add idea
+              </Button>
+              <Button variant="secondary" onClick={() => openAddIdea({ paste: true })}>
+                <ClipboardPaste className="size-[18px]" aria-hidden />
+                Paste several ideas
+              </Button>
+            </div>
           </EditOnly>
         </Card>
       ) : shown.length === 0 ? (
@@ -237,16 +238,18 @@ export function Board() {
         <OtherMenus restaurants={ideas.filter((i) => i.kind === "food").map((i) => i.name)} />
       )}
 
-      <EditOnly>
-        <Button
-          onClick={() => openAddIdea()}
-          aria-label="Add idea"
-          className="fixed right-4 bottom-[calc(var(--tabbar-h)+1rem)] z-30 size-14 gap-2 p-0 shadow-float lg:right-8 lg:bottom-8 lg:h-14 lg:w-auto lg:px-6"
-        >
-          <Plus className="size-7" strokeWidth={2.6} aria-hidden />
-          <span className="hidden lg:inline">Add idea</span>
-        </Button>
-      </EditOnly>
+      {/* Phones: the floating +. Desktop has the title-row button instead, and an empty board has the buttons in its card. */}
+      {ideas.length > 0 && (
+        <EditOnly>
+          <Button
+            onClick={() => openAddIdea({ kind: addKindFor(rawCat) })}
+            aria-label="Add idea"
+            className="fixed right-4 bottom-[calc(var(--tabbar-h)+1rem)] z-30 size-14 gap-2 p-0 shadow-float lg:hidden"
+          >
+            <Plus className="size-7" strokeWidth={2.6} aria-hidden />
+          </Button>
+        </EditOnly>
+      )}
 
       {opened && (
         <IdeaSheet
@@ -325,7 +328,6 @@ export function Board() {
       )}
       {stopFor && <TentativeSheet idea={stopFor} onClose={() => setStopFor(null)} />}
       {editing && <IdeaModal kind={editing.kind} idea={editing} cities={cities} onClose={() => setEditing(null)} />}
-      {adding && <IdeaModal kind={adding} cities={cities} onClose={() => setAdding(null)} />}
     </div>
   );
 }
