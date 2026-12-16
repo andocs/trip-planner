@@ -83,12 +83,12 @@ function RailTrip() {
   );
 }
 
-/** Phones have no rail: the same switcher as a chip at the top of Home. */
-function PhoneTrip() {
+/** Phones have no rail: the same switcher as a chip. Home puts it inside the map, level with the settings button. */
+export function PhoneTrip({ className }: { className?: string }) {
   const face = useTripFace();
-  if (!face) return null;
+  if (!face || !isSupabaseConfigured()) return null;
   return (
-    <div className="mb-3 flex items-center justify-between gap-3 lg:hidden">
+    <div className={cn("flex items-center gap-3 lg:hidden", className)}>
       <TripSwitcher mode="sheet" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-surface py-1 pr-3 pl-1.5 font-bold shadow-card">
         <Board value={face.value} size="sm" />
         <span className="min-w-0 truncate">{face.name}</span>
@@ -143,7 +143,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="mx-auto w-full max-w-[1040px] flex-1 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(var(--tabbar-h)+1.5rem)] lg:px-10 lg:pt-16 lg:pb-12"
       >
         <OfflineBanner />
-        {screenPath(pathname) === "/" && isSupabaseConfigured() && <PhoneTrip />}
         {children}
       </main>
 

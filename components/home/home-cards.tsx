@@ -100,7 +100,7 @@ function TableView({ budget }: { budget: Budget }) {
   );
 }
 
-export function ReadinessCard() {
+export function ReadinessCard({ className }: { className?: string }) {
   const packing = useRows("packing_items");
   const itin = useRows("itinerary_items");
   const stays = useStays();
@@ -116,7 +116,7 @@ export function ReadinessCard() {
   ];
 
   return (
-    <Card>
+    <Card className={className}>
       <CardTitle>Getting ready</CardTitle>
       <ul className="mt-3 space-y-3">
         {items.map(({ label, href, p }) => (
