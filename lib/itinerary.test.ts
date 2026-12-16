@@ -5,6 +5,7 @@ import {
   connectorLabel,
   connectorProblem,
   dateForDay,
+  dateOfItem,
   dayOf,
   dayTotals,
   endPosition,
@@ -235,5 +236,22 @@ describe("itineraryUsage", () => {
     const { usageLabel } = await import("./itinerary");
     expect(usageLabel([{ id: "a", day: null }])).toBe("no day yet");
     expect(usageLabel([{ id: "a", day: 5 }, { id: "b", day: 1 }, { id: "c", day: 3 }])).toBe("Days 1, 3 and 5");
+  });
+});
+
+describe("dateOfItem: the day number is the source of truth", () => {
+  it("works the date out from the day and the trip start, even when the stored date disagrees", () => {
+    // Trip starts 16 Jun, so day 1 is 16 Jun; the stored copy still says 18 Jun (it went stale when the start moved).
+    expect(dateOfItem({ day: 1, on_date: "2026-06-18" }, "2026-06-16")).toBe("2026-06-16");
+    expect(dateOfItem({ day: 0, on_date: "2026-06-18" }, "2026-06-16")).toBe("2026-06-15");
+  });
+  it("uses the stored date only when there is no day, or no start to count from", () => {
+    expect(dateOfItem({ day: null, on_date: "2026-06-18" }, "2026-06-16")).toBe("2026-06-18");
+    expect(dateOfItem({ day: 2, on_date: "2026-06-18" }, null)).toBe("2026-06-18");
+    expect(dateOfItem({ day: 2, on_date: "2026-06-18" }, undefined)).toBe("2026-06-18");
+  });
+  it("is null when nothing is known", () => {
+    expect(dateOfItem({ day: null, on_date: null }, "2026-06-16")).toBeNull();
+    expect(dateOfItem({ day: 3, on_date: null }, null)).toBeNull();
   });
 });

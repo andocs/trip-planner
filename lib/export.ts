@@ -13,6 +13,7 @@ import {
 import type { Tables } from "@/lib/database.types";
 import type { Stay } from "@/lib/stays";
 import { formatTime } from "@/lib/format";
+import { dateOfItem } from "@/lib/itinerary";
 
 /** Everything the export needs, already loaded. */
 export type ExportData = {
@@ -125,7 +126,7 @@ export function buildWorkbook(d: ExportData): Sheet[] {
           .sort((a, b) => (a.day ?? 999) - (b.day ?? 999) || (a.at_time ?? "99").localeCompare(b.at_time ?? "99"))
           .map((i) => [
             i.day,
-            i.on_date,
+            dateOfItem(i, t.start_date),
             i.city,
             formatTime(i.at_time) || null,
             i.activity,

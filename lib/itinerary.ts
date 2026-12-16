@@ -42,6 +42,16 @@ export const dateForDay = (start: string | null | undefined, day: number | null)
  * The day an item belongs to. The stored day number wins; an old item that only has a date (from before day numbers
  * were the source of truth) gets its day worked out from the trip start.
  */
+/**
+ * The date of a stop. The day number is the source of truth: the date is worked out from the day and the trip start, so it
+ * never disagrees with the day headers or the calendar file even if the trip start moved after the stop was saved. The stored
+ * `on_date` is only used when there is no day (or no start date to count from).
+ */
+export function dateOfItem(i: Pick<Item, "day" | "on_date">, start: string | null | undefined): string | null {
+  if (i.day !== null && i.day !== undefined) return dateForDay(start, i.day) ?? i.on_date ?? null;
+  return i.on_date ?? null;
+}
+
 export function dayOf(i: Pick<Item, "day" | "on_date">, start: string | null | undefined): number | null {
   if (i.day !== null && i.day !== undefined) return i.day;
   return i.on_date && start ? dayNumberFor(i.on_date, start) : null;

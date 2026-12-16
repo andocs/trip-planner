@@ -12,7 +12,7 @@ import { Sheet } from "@/components/ui/sheet";
 import type { Idea } from "@/lib/drafts";
 import { formatDay, formatDuration, timeRange } from "@/lib/format";
 import { detailRows, parseDetails } from "@/lib/idea-details";
-import { dayOf, stopLinks } from "@/lib/itinerary";
+import { dateOfItem, dayOf, stopLinks } from "@/lib/itinerary";
 import { stopRows } from "@/lib/itinerary-rows";
 import type { ImageRow } from "@/lib/queries/images";
 import type { Row } from "@/lib/queries/table";
@@ -136,7 +136,7 @@ export function StopView({
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl bg-teal-tint px-3.5 py-3 text-teal">
               <small className="block text-xs font-bold">{day === null ? "Day" : `Day ${day}`}</small>
-              <b className="block text-[17px] leading-tight">{day === null ? "Not set yet" : item.on_date ? formatDay(item.on_date) : "–"}</b>
+              <b className="block text-[17px] leading-tight">{day === null ? "Not set yet" : dateOfItem(item, startDate) ? formatDay(dateOfItem(item, startDate)!) : "–"}</b>
             </div>
             <div className="rounded-2xl bg-teal-tint px-3.5 py-3 text-teal">
               <small className="block text-xs font-bold">Time</small>
