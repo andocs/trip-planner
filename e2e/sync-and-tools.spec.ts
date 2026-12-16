@@ -76,7 +76,7 @@ test("a failed save rolls back with a message", async ({ page }) => {
 
 test("export to Excel downloads the workbook tabs", async ({ page }) => {
   await createFakeSupabase({ withSeed: true }).install(page);
-  await page.goto("/settings");
+  await page.goto("/settings?tab=data");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export to Excel" }).click();
   const file = await download;
@@ -90,7 +90,7 @@ test("export to Excel downloads the workbook tabs", async ({ page }) => {
 
 test("add to calendar downloads an .ics with the trip's activities, flights and stays, and no booking numbers", async ({ page }) => {
   await createFakeSupabase({ withSeed: true }).install(page);
-  await page.goto("/settings");
+  await page.goto("/settings?tab=data");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Add to calendar (.ics)" }).click();
   const file = await download;
@@ -105,7 +105,7 @@ test("add to calendar downloads an .ics with the trip's activities, flights and 
 test("download a backup (JSON) and the expenses (CSV), without secrets", async ({ page }) => {
   const fake = createFakeSupabase({ withSeed: true });
   await fake.install(page);
-  await page.goto("/settings");
+  await page.goto("/settings?tab=data");
 
   let download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download a backup (JSON)" }).click();
@@ -130,7 +130,7 @@ test("download a backup (JSON) and the expenses (CSV), without secrets", async (
 
 test("restoring a backup into a trip that already has data is refused with a message", async ({ page }) => {
   await createFakeSupabase({ withSeed: true }).install(page);
-  await page.goto("/settings");
+  await page.goto("/settings?tab=data");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download a backup (JSON)" }).click();
   const file = await download;
@@ -141,7 +141,7 @@ test("restoring a backup into a trip that already has data is refused with a mes
 test("start a new trip archives the old one and keeps travelers", async ({ page }) => {
   const fake = createFakeSupabase({ withSeed: true });
   await fake.install(page);
-  await page.goto("/settings");
+  await page.goto("/settings?tab=data");
   await page.getByRole("button", { name: "Start a new trip" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByLabel("Keep travelers, currencies and exchange rate")).toBeChecked();

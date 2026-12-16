@@ -91,7 +91,7 @@ test.describe("owner", () => {
     await createFakeSupabase({ withSeed: true, role: "owner" }).install(page);
     await page.goto("/spend");
     await expect(page.getByRole("button", { name: "Add expense" })).toBeVisible();
-    await page.goto("/settings");
+    await page.goto("/settings?tab=people");
     await expect(page.getByRole("heading", { name: "Invite link" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Viewers" })).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: "View only" })).toHaveCount(0);
@@ -109,7 +109,7 @@ test.describe("owner", () => {
       { id: "t2", trip_id: tripId, name: "Guest", sort: 1, user_id: "u-guest", created_at: "2026-06-02T00:00:00Z" },
     ]);
     await fake.install(page);
-    await page.goto("/settings");
+    await page.goto("/settings?tab=people");
     await expect(page.getByRole("heading", { name: "Viewers" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Edit Tita Rose" })).toContainText("Google");
     await expect(page.getByRole("button", { name: "Edit Guest" })).toContainText("Guest");

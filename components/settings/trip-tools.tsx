@@ -13,19 +13,15 @@ import { fetchExportData, useLoadExample, useRestoreBackup, useStartNewTrip } fr
 import { withTrip } from "@/lib/trip-path";
 import { errorMessage } from "@/lib/utils";
 
-/** `owner` shows the admin-only "Start a new trip"; editors get export and the example only. */
-export function TripTools({ owner = false }: { owner?: boolean }) {
+/** Exports, backup and restore, and the example. For everyone who can edit. */
+export function TripTools() {
   const trip = useTrip();
-  const router = useRouter();
   const loadExample = useLoadExample(trip.id);
-  const startNew = useStartNewTrip(trip.id);
-  const [newOpen, setNewOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [calendaring, setCalendaring] = useState(false);
   const [saving, setSaving] = useState<"backup" | "csv" | null>(null);
   const restore = useRestoreBackup(trip.id);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [copySetup, setCopySetup] = useState(true);
 
   /** Backup (JSON) and the expenses CSV share one flow: fetch fresh, build, save. */
   async function saveBackup(kind: "backup" | "csv") {
@@ -136,19 +132,29 @@ export function TripTools({ owner = false }: { owner?: boolean }) {
         Load the Vietnam &rsquo;26 example
       </Button>
       <p className="-mt-1 text-xs text-fg-muted">The example only loads into a trip with no data yet.</p>
+    </Card>
+  );
+}
 
-      {owner && (
-        <>
-          <Button variant="secondary" className="w-full justify-start" onClick={() => setNewOpen(true)}>
-            <Plus className="size-5" aria-hidden />
-            New trip
-          </Button>
-          <p className="-mt-1 text-xs text-fg-muted">Plan another trip alongside this one. &ldquo;{trip.name}&rdquo; is not changed.</p>
-          <NewTripSheet open={newOpen} onOpenChange={setNewOpen} />
-        </>
-      )}
-
-      {owner && (
+/**
+ * "New trip" and "Start a new trip" (owner only), on their own card away from the exports. "New trip" plans another trip
+ * alongside this one; "Start a new trip" archives this one and moves everyone to a fresh trip.
+ */
+export function StartOver() {
+  const trip = useTrip();
+  const router = useRouter();
+  const startNew = useStartNewTrip(trip.id);
+  const [newOpen, setNewOpen] = useState(false);
+  const [copySetup, setCopySetup] = useState(true);
+  return (
+    <Card className="space-y-3">
+      <CardTitle>Start over</CardTitle>
+        <Button variant="secondary" className="w-full justify-start" onClick={() => setNewOpen(true)}>
+          <Plus className="size-5" aria-hidden />
+          New trip
+        </Button>
+        <p className="-mt-1 text-xs text-fg-muted">Plan another trip alongside this one. &ldquo;{trip.name}&rdquo; is not changed.</p>
+        <NewTripSheet open={newOpen} onOpenChange={setNewOpen} />
       <AlertDialog.Root>
         <AlertDialog.Trigger asChild>
           <Button variant="secondary" className="w-full justify-start text-danger" disabled={startNew.isPending}>
@@ -189,7 +195,6 @@ export function TripTools({ owner = false }: { owner?: boolean }) {
           </AlertDialog.Content>
         </AlertDialog.Portal>
       </AlertDialog.Root>
-      )}
     </Card>
   );
 }
