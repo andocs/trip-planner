@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { UserCog, UserX } from "lucide-react";
@@ -24,6 +25,7 @@ export function TravelerSheet({ sheet, sort }: { sheet: ReturnType<typeof useShe
   const { byUser } = useGuests();
   const removeAccess = useRemoveGuestAccess();
   const setRole = useSetMemberRole();
+  const [askRemove, setAskRemove] = useState(false);
   const guest = sheet.row?.user_id ? byUser.get(sheet.row.user_id) : undefined;
   const { register, handleSubmit, reset, formState, setFocus } = useForm<Values>({ resolver: zodResolver(Schema) });
 
@@ -104,16 +106,24 @@ export function TravelerSheet({ sheet, sort }: { sheet: ReturnType<typeof useShe
             variant="danger"
             size="xs"
             disabled={removeAccess.isPending}
-            onClick={() =>
-              removeAccess.mutate(guest.user_id, {
-                onSuccess: () => sheet.close(),
-              })
-            }
+            onClick={() => setAskRemove(true)}
           >
             <UserX className="size-4" aria-hidden />
             Remove access
           </Button>
         </div>
+      )}
+      {askRemove && guest && sheet.row && (
+        <ConfirmSheet
+          title={`Remove ${sheet.row.name}'s access?`}
+          description="They are signed out of the trip and can only return with a new invite link. This can't be undone. They stay a traveler, so their expenses are kept."
+          confirmLabel="Remove access"
+          onClose={() => setAskRemove(false)}
+          onConfirm={() => {
+            setAskRemove(false);
+            removeAccess.mutate(guest.user_id, { onSuccess: () => sheet.close() });
+          }}
+        />
       )}
     </RowSheet>
   );

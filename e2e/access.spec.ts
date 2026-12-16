@@ -116,6 +116,12 @@ test.describe("owner", () => {
 
     await page.getByRole("button", { name: "Edit Guest" }).click();
     await page.getByRole("dialog", { name: "Edit traveler" }).getByRole("button", { name: "Remove access" }).click();
+    // Removing access can't be undone, so it asks first; Cancel keeps it.
+    const ask = page.getByRole("dialog", { name: /Remove .* access\?/ });
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    expect(fake.tables.get("trip_members")?.some((m) => m.user_id === "u-guest")).toBe(true);
+    await page.getByRole("dialog", { name: "Edit traveler" }).getByRole("button", { name: "Remove access" }).click();
+    await page.getByRole("dialog", { name: /Remove .* access\?/ }).getByRole("button", { name: "Remove access" }).click();
     await expect.poll(() => fake.tables.get("trip_members")?.some((m) => m.user_id === "u-guest")).toBe(false);
     // The traveler stays; only the access went.
     expect(fake.tables.get("travelers")?.some((t) => t.id === "t2")).toBe(true);

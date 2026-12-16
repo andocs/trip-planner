@@ -313,6 +313,26 @@ test("owner: make another photo the cover, then remove one (an upload's file goe
   await expect.poll(order).toEqual(["wikimedia", "link"]);
 });
 
+test("owner: Undo after removing a photo brings it back and keeps its file", async ({ page }) => {
+  const fake = createFakeSupabase({ withSeed: true });
+  const tripId = String(idOf(fake).trip_id);
+  const path = `${tripId}/22222222-2222-2222-2222-222222222222.jpg`;
+  seedImage(fake, { source: "link", url: "https://cdn.example.com/a.png", credit: "booking.com" });
+  seedImage(fake, { source: "upload", storage_path: path });
+  await fake.install(page);
+  await stubPhotos(page, fake);
+  await page.goto("/places");
+
+  const sheet = await openSheet(page);
+  await sheet.getByRole("button", { name: "Remove Photo 2" }).click();
+  await page.getByRole("button", { name: "Undo" }).dispatchEvent("click");
+  // Wait past the 6-second Undo window: nothing may have been deleted.
+  await page.waitForTimeout(7000);
+  expect(fake.tables.get("item_images")!.length).toBe(2);
+  expect(fake.storage.removed).toEqual([]);
+  await expect(sheet.getByRole("button", { name: "Remove Photo 2" })).toBeVisible();
+});
+
 test("a photo that can't load shows a calm placeholder, not a broken image", async ({ page }) => {
   const fake = createFakeSupabase({ withSeed: true });
   seedImage(fake, { source: "link", url: "https://cdn.broken.example/gone.jpg", credit: "old-site.com" });

@@ -7,6 +7,8 @@ export default defineConfig({
     include: ["**/*.test.ts"],
     exclude: ["node_modules", ".next"],
     environment: "node",
+    // Reuse workers between files (saves about a second of start-up per run). Every test file here is pure logic with no shared globals.
+    isolate: false,
     env: { TZ: "America/New_York" },
     // `npm run test:coverage`. Only the pure logic in lib/ is measured: the screens are covered by the browser tests.
     coverage: {

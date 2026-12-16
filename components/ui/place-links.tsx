@@ -1,9 +1,9 @@
 import { ExternalLink, Globe, MapPinned } from "lucide-react";
 
 /** The website and Google Maps link someone saved with a place or an activity. Plain browser links: no API call. */
-export function PlaceLinks({ website, mapsUrl, className, compact }: { website?: string | null; mapsUrl?: string | null; className?: string; compact?: boolean }) {
+export function PlaceLinks({ website, mapsUrl, className }: { website?: string | null; mapsUrl?: string | null; className?: string }) {
   if (!website && !mapsUrl) return null;
-  const a = compact ? "inline-flex min-h-9 items-center gap-1.5 font-bold text-teal" : "inline-flex min-h-11 items-center gap-2 font-bold text-teal";
+  const a = "inline-flex min-h-11 items-center gap-2 font-bold text-teal";
   return (
     <div className={className ?? "flex flex-wrap gap-x-5"}>
       {website && (

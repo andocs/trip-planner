@@ -108,7 +108,7 @@ function RangeCalendar({
       </div>
       <div ref={grid} role="grid" aria-label={monthName(`${month}-01`)} className="grid grid-cols-7 text-center">
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <span key={i} role="columnheader" className="py-1.5 font-mono text-[11px] font-bold text-fg-muted">
+          <span key={i} role="columnheader" className="py-1.5 font-mono text-xs font-bold text-fg-muted">
             {d}
           </span>
         ))}
@@ -167,7 +167,7 @@ export function StepWhen({ d, set, go, saving }: StepProps) {
   const hint = nightsHint(d.stops, d.start, d.end);
   const tile = (label: string, iso: string | null) => (
     <div className="flex flex-1 flex-col items-start gap-1.5 rounded-2xl bg-surface-2 px-3.5 py-2.5">
-      <span className="font-mono text-[11px] font-bold tracking-[0.12em] text-fg-muted uppercase">{label}</span>
+      <span className="font-mono text-xs font-bold tracking-[0.12em] text-fg-muted uppercase">{label}</span>
       {iso ? (
         <span className="inline-flex items-center gap-2 text-[15px]">
           <b className="font-mono">{shortMonth(iso)}</b>
@@ -290,7 +290,7 @@ export function StepWho({ d, set, go, saving, trip }: StepProps & { trip: Trip }
       </form>
 
       <div className="mt-4 rounded-2xl bg-surface-2 p-3.5">
-        <div className="font-mono text-[11px] font-bold tracking-[0.12em] text-fg-muted uppercase">
+        <div className="font-mono text-xs font-bold tracking-[0.12em] text-fg-muted uppercase">
           Invite link · view only
         </div>
         <div className="mt-2 flex items-center gap-2 rounded-[14px] p-1.5 pl-3.5 ring-2 ring-line-strong">
@@ -553,7 +553,7 @@ export function StepReview({ d, set, finishing, onCreate }: StepProps & { finish
         )}
       </div>
       <div role="radiogroup" aria-label="How do you want to start?" className="mt-3 flex flex-col gap-2">
-        <div className="font-mono text-[11px] font-bold tracking-[0.12em] text-fg-muted uppercase">
+        <div className="font-mono text-xs font-bold tracking-[0.12em] text-fg-muted uppercase">
           How do you want to start?
         </div>
         {choice(false, "Empty plan", "Add flights, stays and activities as you go.")}

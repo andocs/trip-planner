@@ -62,7 +62,7 @@ export function VoteMenu({ value, onVote, label, large }: { value: VoteValue | n
         aria-label={label}
         className={cn(
           "inline-flex items-center justify-center gap-1.5 rounded-full font-bold transition-colors",
-          large ? "min-h-12 w-full px-3 text-[13px] ring-2 ring-line-strong" : "min-h-9 px-3.5 text-[13px]",
+          large ? "min-h-12 w-full px-3 text-[13px] ring-2 ring-line-strong" : "relative min-h-9 px-3.5 text-[13px] after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
           value && large && "ring-0",
           value ? MENU_FILL[value] : "bg-surface-2 text-fg hover:bg-line",
         )}

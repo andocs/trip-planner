@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { creditText, MAX_PER_IDEA, sourceLabel } from "@/lib/photos/shared";
 import type { PhotoOwner } from "@/lib/drafts";
-import { useMakeCover, useRemovePhoto, type ImageRow } from "@/lib/queries/images";
+import { useMakeCover, useRemovePhotoWithUndo, type ImageRow } from "@/lib/queries/images";
 import { cn } from "@/lib/utils";
 import { PhotoImg } from "./photo-img";
 
@@ -38,7 +38,7 @@ export function IdeaPhotos({
   const [index, setIndex] = useState(0);
   const [adding, setAdding] = useState(false);
   const cover = useMakeCover();
-  const remove = useRemovePhoto();
+  const remove = useRemovePhotoWithUndo();
   const shown = images[Math.min(index, images.length - 1)];
   const credit = shown ? creditText(shown) : null;
 
@@ -160,8 +160,7 @@ export function IdeaPhotos({
                       )}
                       <button
                         type="button"
-                        onClick={() => remove.mutate(r)}
-                        disabled={remove.isPending}
+                        onClick={() => remove(r)}
                         aria-label={`Remove ${rowName(r, i)}`}
                         className="grid size-11 place-items-center rounded-xl text-danger"
                       >

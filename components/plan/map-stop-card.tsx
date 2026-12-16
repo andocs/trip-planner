@@ -83,8 +83,8 @@ export function MapStopCard({
         <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold">
           <Timer className="size-4 text-teal" strokeWidth={2.4} aria-hidden />
           {range || "Any time"}
-          {item.tentative && <span className="ml-auto inline-flex min-h-6 items-center rounded-full bg-warn-tint px-2 text-[11px] font-extrabold text-warn-text">Tentative</span>}
-          {item.done && <span className="ml-auto inline-flex min-h-6 items-center rounded-full bg-teal-tint px-2 text-[11px] font-extrabold text-teal">Done</span>}
+          {item.tentative && <span className="ml-auto inline-flex min-h-6 items-center rounded-full bg-warn-tint px-2 text-xs font-extrabold text-warn-text">Tentative</span>}
+          {item.done && <span className="ml-auto inline-flex min-h-6 items-center rounded-full bg-teal-tint px-2 text-xs font-extrabold text-teal">Done</span>}
         </p>
         {facts.length > 0 && (
           <ul className="mt-3 border-t border-border">
@@ -102,7 +102,7 @@ export function MapStopCard({
             })}
           </ul>
         )}
-        <PlaceLinks website={own.website ?? fromIdea.website} mapsUrl={own.mapsUrl ?? fromIdea.mapsUrl} compact className="flex flex-wrap gap-x-4 pt-1" />
+        <PlaceLinks website={own.website ?? fromIdea.website} mapsUrl={own.mapsUrl ?? fromIdea.mapsUrl} className="flex flex-wrap gap-x-4 pt-1" />
       </div>
       <div className="flex shrink-0 gap-2 p-4 pt-2">
         {directionsHref && (

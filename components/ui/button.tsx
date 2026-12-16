@@ -15,7 +15,8 @@ export const buttonVariants = cva(
         danger: "bg-danger-tint text-danger hover:bg-danger-tint/80",
       },
       size: {
-        xs: "min-h-9 gap-1.5 px-3 text-[13px]",
+        // 36px to look at; the ::after widens the tap area to 44px without changing the look or the layout.
+        xs: "relative min-h-9 gap-1.5 px-3 text-[13px] after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
         sm: "min-h-11 px-3 text-sm",
         md: "min-h-12 px-5",
         lg: "min-h-13 px-6 text-base",

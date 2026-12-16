@@ -16,7 +16,7 @@ export function HereRow({ variant }: { variant: "rail" | "chip" }) {
   const { shown, extra } = splitVisible(people);
   const label = hereLabel(people);
   const rail = variant === "rail";
-  const size = rail ? "size-8 text-xs" : "size-7 text-[11px]";
+  const size = rail ? "size-8 text-xs" : "size-7 text-xs";
   const ring = rail ? "ring-surface" : "ring-ground";
   return (
     <div role="group" aria-label={label} className={cn("flex items-center gap-2.5", rail ? "min-h-11 px-1" : "pr-1")}>

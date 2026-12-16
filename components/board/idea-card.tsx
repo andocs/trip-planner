@@ -86,7 +86,7 @@ export function PriceTag({ idea, currency }: { idea: Idea; currency: string }) {
   return (
     <span className="shrink-0 text-right font-mono text-sm font-bold tabular-nums">
       {formatMoney(idea.price, currency)}
-      <small className="block text-[11px] font-medium text-fg-muted">
+      <small className="block text-xs font-medium text-fg-muted">
         {idea.priceUnit === "night" ? "per night" : idea.priceUnit === "person" ? "per person" : "total"}
       </small>
     </span>
@@ -113,7 +113,7 @@ export function Tally({
             <Avatar
               key={v.id}
               name={nameOf(v.user_id)}
-              className={cn("size-7 text-[10px] ring-2 ring-surface", i > 0 && "-ml-1.5")}
+              className={cn("size-7 text-xs ring-2 ring-surface", i > 0 && "-ml-1.5")}
             />
           ))}
         </span>
