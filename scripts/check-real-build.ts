@@ -11,6 +11,9 @@
  * and fails on any React hydration error, uncaught error or Content-Security-Policy violation on any of them.
  *
  *   SKIP_BUILD=1 npm run check:real-build   reuses the last build (.next-real).
+ *   SKIP_WEATHER=1 npm run check:real-build skips the two checks that call the real weather service (CI sets this, so an outage
+ *                                           of a third party cannot fail a pull request; the hydration checks do not need it).
+ * CI runs it on every pull request (the "Real build" job in .github/workflows/ci.yml).
  * Creates throwaway users and one throwaway trip locally and deletes them. Never touches a remote project.
  */
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
@@ -111,7 +114,8 @@ async function main() {
       GOOGLE_MAPS_SERVER_KEY: "",
     };
     if (!process.env.SKIP_BUILD) execSync("npx next build", { env, stdio: "ignore", timeout: 400_000 });
-    server = spawn("npx", ["next", "start", "-p", String(PORT)], { env, stdio: "ignore", shell: true });
+    // Not Windows: its own process group, so the whole tree can be stopped at the end (see the cleanup below).
+    server = spawn("npx", ["next", "start", "-p", String(PORT)], { env, stdio: "ignore", shell: true, detached: process.platform !== "win32" });
     for (let i = 0; i < 60; i++) {
       try {
         if ((await fetch(`${BASE}/manifest.webmanifest`)).ok) break;
@@ -165,11 +169,15 @@ async function main() {
       await page.goto(`${BASE}/itinerary`);
       await see(page, "Real stop one");
       console.log("owner: plan visible on every screen");
-      phase = "owner weather";
-      await page.goto(BASE + "/itinerary");
-      await page.getByRole("img", { name: /^Weather: (?!Usually)/ }).first().waitFor({ timeout: 40_000 });
-      await page.getByRole("img", { name: /^Weather: Usually/ }).first().waitFor({ timeout: 40_000 });
-      console.log("owner: a real forecast and a real 'usually' day from the weather service");
+      if (process.env.SKIP_WEATHER) {
+        console.log("owner: weather service checks skipped (SKIP_WEATHER)");
+      } else {
+        phase = "owner weather";
+        await page.goto(BASE + "/itinerary");
+        await page.getByRole("img", { name: /^Weather: (?!Usually)/ }).first().waitFor({ timeout: 40_000 });
+        await page.getByRole("img", { name: /^Weather: Usually/ }).first().waitFor({ timeout: 40_000 });
+        console.log("owner: a real forecast and a real 'usually' day from the weather service");
+      }
 
       // offline reload: service worker + the saved copy
       await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -268,7 +276,10 @@ async function main() {
   } finally {
     // The server is started through a shell: kill the whole tree or `next start` keeps the port.
     try {
-      if (server?.pid) execSync(`taskkill /F /T /PID ${server.pid}`, { stdio: "ignore" });
+      if (server?.pid) {
+        if (process.platform === "win32") execSync(`taskkill /F /T /PID ${server.pid}`, { stdio: "ignore" });
+        else process.kill(-server.pid, "SIGTERM");
+      }
     } catch {}
     if (tripId) await admin.from("trips").delete().eq("id", tripId);
     for (const id of created) await admin.auth.admin.deleteUser(id);
