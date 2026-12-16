@@ -40,6 +40,8 @@ export type MapViewProps = {
   /** Draw the stand-in (no Google load) while there is nothing to show: no stops, places or pin. */
   requireContent?: boolean;
   className?: string;
+  /** The Itinerary hero: lift the "map unavailable" note above the hero gradient (see MapFallback). */
+  raiseNote?: boolean;
 };
 
 /**
@@ -57,7 +59,7 @@ export type MapViewProps = {
  */
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY;
 
-export function MapView({ className, requireContent = false, ...scene }: MapViewProps) {
+export function MapView({ className, requireContent = false, raiseNote = false, ...scene }: MapViewProps) {
   const failed = useSharedMapField("failed");
   const [owner] = useState(() => Symbol("map"));
   const box = useRef<HTMLDivElement>(null);
@@ -110,6 +112,6 @@ export function MapView({ className, requireContent = false, ...scene }: MapView
     if (armed && !stand) updateMap(owner, scene);
   });
 
-  if (stand) return <MapFallback className={className} />;
+  if (stand) return <MapFallback className={className} raiseNote={raiseNote} />;
   return <div ref={box} className={cn("absolute inset-0 bg-[var(--sea)]", className)} />;
 }
