@@ -86,3 +86,27 @@ jobs:
           echo "$out"
           echo "$out" | grep -q "RLS CHECK PASSED"
       - run: npm run check:rls
+
+  real-build:
+    name: Real build (hydration, local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # The ordinary browser tests use a fake backend with no server-side prefetch, so they cannot see a hydration mismatch in the
+    # access gate or in anything that reads query data inside it. This builds the real app against the local database and loads
+    # every main screen as an owner, a viewer, a stranger and a signed-out visitor, failing on any hydration, script or CSP error.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,pooler
+      - run: npm run check:real-build
+        env:
+          # The two weather checks call a real third-party service; leave them to local runs.
+          SKIP_WEATHER: "1"
