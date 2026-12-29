@@ -18,6 +18,9 @@ import {
   Utensils,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useLook } from "@/components/look";
+import { PolaroidCard } from "@/components/looks/places/polaroid-card";
 import { Avatar } from "@/components/ui/avatar";
 import { CoverHero } from "@/components/photos/cover-hero";
 import { mapsLinkFor } from "@/lib/places/normalize";
@@ -33,7 +36,11 @@ import { IdeaChips, MustFlag } from "@/components/ideas/idea-chips";
 import { parseDetails } from "@/lib/idea-details";
 import { VoteMenu } from "./vote-buttons";
 
-export const KIND_ICON = { stay: BedDouble, food: Utensils, sight: Landmark } as const;
+// The other card and actions looks load only for accounts that picked one.
+const CardFace = dynamic(() => import("@/components/looks/places/card-faces").then((m) => m.CardFace));
+const CardActions = dynamic(() => import("@/components/looks/places/card-actions").then((m) => m.CardActions));
+
+export const KIND_ICON ={ stay: BedDouble, food: Utensils, sight: Landmark } as const;
 const KIND_TINT: Record<IdeaKind, string> = {
   stay: "from-[color-mix(in_srgb,var(--chart-3)_30%,var(--surface))] to-[color-mix(in_srgb,var(--chart-1)_24%,var(--surface))]",
   food: "from-[color-mix(in_srgb,var(--chart-4)_30%,var(--surface))] to-[color-mix(in_srgb,var(--chart-2)_20%,var(--surface))]",
@@ -187,6 +194,7 @@ export function IdeaCard({
   onAddStop,
   inItinerary,
   onDelete,
+  row,
 }: {
   idea: Idea;
   currency: string;
@@ -207,28 +215,117 @@ export function IdeaCard({
   inItinerary?: string;
   /** Dropped ideas only: delete it for good (the board asks first). */
   onDelete?: () => void;
+  /** The List layout: one row per place, always today's card. */
+  row?: boolean;
 }) {
   const dropped = idea.decision === "dropped";
+  const look = useLook("places");
+  const face = row ? "current" : (look.card ?? "current");
+  const polaroid = face === "polaroid";
+  const actionsLook = look.actions ?? "current";
+  const voteCounts = <VoteCounts votes={votes} commentCount={comments.length} />;
+  const actions = dropped ? (
+    canEdit && (
+      <div className="flex gap-2">
+        <Button variant="outline" size="sm" className="min-w-0 flex-1" onClick={onRestore}>
+          <Undo2 className="size-[18px]" aria-hidden />
+          Restore to drafts
+        </Button>
+        {onDelete && (
+          <Button variant="danger" size="icon" aria-label={`Delete ${idea.name}`} title="Delete for good" onClick={onDelete}>
+            <Trash2 className="size-[18px]" aria-hidden />
+          </Button>
+        )}
+      </div>
+    )
+  ) : canEdit && idea.decision === "draft" && actionsLook !== "current" ? (
+    <CardActions
+      look={actionsLook}
+      name={idea.name}
+      value={myVote}
+      onVote={onVote}
+      onConfirm={onConfirm}
+      onAddStop={onAddStop}
+      inItinerary={inItinerary}
+      lowThumb={face === "poster" || images.length > 1 || (face === "current" && !row && Boolean(inItinerary))}
+    />
+  ) : canEdit && idea.decision === "draft" ? (
+    <div className={cn("space-y-2.5", face === "current" && "border-t border-border pt-3.5")}>
+      <div className="grid grid-cols-2 gap-2.5">
+        <VoteMenu large value={myVote} onVote={onVote} label={`Your vote on ${idea.name}`} />
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-h-12 min-w-0 px-3 text-[13px]"
+          aria-label={inItinerary ? `Already in the itinerary (${inItinerary}). Add again` : undefined}
+          onClick={onAddStop}
+        >
+          {inItinerary ? <Plus className="size-4" strokeWidth={2.6} aria-hidden /> : <CalendarPlus className="size-4" aria-hidden />}
+          {inItinerary ? "Add again" : "Add to itinerary"}
+        </Button>
+      </div>
+      <Button variant="secondary" size="sm" className="min-h-12 w-full text-[13px]" onClick={onConfirm}>
+        <CircleCheck className="size-4" aria-hidden />
+        Confirm place
+      </Button>
+    </div>
+  ) : (
+    <div className={cn(face === "current" && "border-t border-border pt-3.5")}>
+      <VoteMenu large value={myVote} onVote={onVote} label={`Your vote on ${idea.name}`} />
+    </div>
+  );
+  if (polaroid)
+    return (
+      <PolaroidCard
+        idea={idea}
+        currency={currency}
+        place={place}
+        images={images}
+        urlOf={urlOf}
+        onOpen={onOpen}
+        inItinerary={inItinerary}
+        votes={voteCounts}
+        actions={actions}
+      />
+    );
+  if (face !== "current")
+    return (
+      <CardFace
+        look={face}
+        idea={idea}
+        currency={currency}
+        place={place}
+        images={images}
+        urlOf={urlOf}
+        onOpen={onOpen}
+        inItinerary={inItinerary}
+        votes={voteCounts}
+        actions={actions}
+      />
+    );
   return (
     <article
       aria-label={idea.name}
-      className="press-card flex h-full flex-col overflow-hidden rounded-[20px] bg-surface shadow-card"
+      className={cn("press-card flex h-full overflow-hidden rounded-[calc(20px*var(--rs,1))] bg-surface shadow-card", row ? "flex-row" : "flex-col")}
     >
-      <div className="relative">
-        <button type="button" data-card-open onClick={onOpen} className="block w-full text-left" aria-label={`Open ${idea.name}`}>
-          <Hero idea={idea} images={images} urlOf={urlOf} className={cn(dropped && "opacity-80")} />
+      <div className={cn("relative", row && "w-[110px] shrink-0 sm:w-[190px]")}>
+        <button type="button" data-card-open onClick={onOpen} className={cn("block w-full text-left", row && "h-full")} aria-label={`Open ${idea.name}`}>
+          <Hero idea={idea} images={images} urlOf={urlOf} className={cn(dropped && "opacity-80", row && "aspect-auto h-full min-h-[130px]")} />
         </button>
         {inItinerary && (
           <span
             title={`Already in the itinerary: ${inItinerary}`}
-            className="pointer-events-none absolute top-2.5 right-2.5 z-[2] inline-flex min-h-7 items-center gap-1.5 rounded-full bg-teal px-2.5 text-[13px] font-bold text-teal-ink shadow-float"
+            className={cn(
+              "pointer-events-none absolute right-2.5 z-[2] inline-flex min-h-7 items-center gap-1.5 rounded-full bg-teal px-2.5 text-[13px] font-bold text-teal-ink shadow-float",
+              row ? "bottom-2.5" : "top-2.5",
+            )}
           >
             <Check className="size-3.5" strokeWidth={3} aria-hidden />
             In itinerary
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4 pt-3.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 pt-3.5">
         <button
           type="button"
           data-card-open
@@ -262,7 +359,7 @@ export function IdeaCard({
           </span>
           <IdeaChips idea={idea} currency={currency} />
         </button>
-        <VoteCounts votes={votes} commentCount={comments.length} />
+        {voteCounts}
         {place && (
           <a
             href={mapsLinkFor(place.place_id)}
@@ -274,47 +371,7 @@ export function IdeaCard({
             Open in Google Maps
           </a>
         )}
-        <div className="mt-auto">
-          {dropped ? (
-            canEdit && (
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="min-w-0 flex-1" onClick={onRestore}>
-                  <Undo2 className="size-[18px]" aria-hidden />
-                  Restore to drafts
-                </Button>
-                {onDelete && (
-                  <Button variant="danger" size="icon" aria-label={`Delete ${idea.name}`} title="Delete for good" onClick={onDelete}>
-                    <Trash2 className="size-[18px]" aria-hidden />
-                  </Button>
-                )}
-              </div>
-            )
-          ) : canEdit && idea.decision === "draft" ? (
-            <div className="space-y-2.5 border-t border-border pt-3.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                <VoteMenu large value={myVote} onVote={onVote} label={`Your vote on ${idea.name}`} />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="min-h-12 min-w-0 px-3 text-[13px]"
-                  aria-label={inItinerary ? `Already in the itinerary (${inItinerary}). Add again` : undefined}
-                  onClick={onAddStop}
-                >
-                  {inItinerary ? <Plus className="size-4" strokeWidth={2.6} aria-hidden /> : <CalendarPlus className="size-4" aria-hidden />}
-                  {inItinerary ? "Add again" : "Add to itinerary"}
-                </Button>
-              </div>
-              <Button variant="secondary" size="sm" className="min-h-12 w-full text-[13px]" onClick={onConfirm}>
-                <CircleCheck className="size-4" aria-hidden />
-                Confirm place
-              </Button>
-            </div>
-          ) : (
-            <div className="border-t border-border pt-3.5">
-              <VoteMenu large value={myVote} onVote={onVote} label={`Your vote on ${idea.name}`} />
-            </div>
-          )}
-        </div>
+        <div className="mt-auto">{actions}</div>
       </div>
     </article>
   );

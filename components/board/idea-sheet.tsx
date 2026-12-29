@@ -222,7 +222,7 @@ export function IdeaSheet({
           {images.length > 0 || canEdit ? (
             <IdeaPhotos idea={idea} images={images} urlOf={urlOf} canEdit={canEdit} />
           ) : (
-            <Hero idea={idea} images={images} urlOf={urlOf} className="rounded-[18px]" />
+            <Hero idea={idea} images={images} urlOf={urlOf} className="rounded-[calc(18px*var(--rs,1))]" />
           )}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl bg-surface-2 px-3.5 py-3">

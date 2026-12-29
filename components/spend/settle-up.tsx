@@ -1,7 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, Copy, Info } from "lucide-react";
+import { useLook } from "@/components/look";
+import { PaidVsOwes } from "@/components/looks/spend/paid-vs-owes";
 import { useTrip } from "@/components/trip-gate";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -10,6 +13,10 @@ import { formatMoney } from "@/lib/format";
 import { parsePayment, payLines, type Payment } from "@/lib/payment";
 import { useRows } from "@/lib/queries/table";
 import { cn } from "@/lib/utils";
+
+const SettleVariant = dynamic(() =>
+  import("@/components/looks/spend/settle-variants").then((m) => m.SettleVariant),
+);
 
 /** "Who owes whom" lines only — used on Home. */
 export function TransfersList({ settlement }: { settlement: Settlement }) {
@@ -45,7 +52,7 @@ export function TransfersList({ settlement }: { settlement: Settlement }) {
 }
 
 /** How to pay this person: each method they use, with a copy button. */
-function PayHow({ payment, to }: { payment: Payment | null; to: string }) {
+export function PayHow({ payment, to }: { payment: Payment | null; to: string }) {
   const [copied, setCopied] = useState<string | null>(null);
   const lines = payLines(payment);
   if (lines.length === 0) return null;
@@ -81,6 +88,9 @@ function PayHow({ payment, to }: { payment: Payment | null; to: string }) {
 export function SettleUp({ settlement }: { settlement: Settlement }) {
   const trip = useTrip();
   const cur = trip.home_currency;
+  const look = useLook("spend").settle;
+  const bars = look === "bars";
+  const variant = look === "pass" || look === "cards" || look === "rec" ? look : null;
 
   return (
     <Card className="space-y-4">
@@ -92,7 +102,9 @@ export function SettleUp({ settlement }: { settlement: Settlement }) {
         </p>
       </div>
 
-      {settlement.rows.length > 0 && (
+      {bars && settlement.rows.length > 0 && <PaidVsOwes rows={settlement.rows} />}
+
+      {!bars && !variant && settlement.rows.length > 0 && (
         <table className="w-full text-sm tabular-nums">
           <caption className="sr-only">Paid, share owed and balance per traveler</caption>
           <thead>
@@ -134,7 +146,11 @@ export function SettleUp({ settlement }: { settlement: Settlement }) {
         </table>
       )}
 
-      <TransfersList settlement={settlement} />
+      {variant ? (
+        <SettleVariant variant={variant} settlement={settlement} />
+      ) : (
+        <TransfersList settlement={settlement} />
+      )}
 
       {settlement.unassigned > 0 && (
         <p className="flex gap-2 rounded-xl bg-gold/20 p-3 text-sm">

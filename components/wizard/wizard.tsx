@@ -269,7 +269,7 @@ function Frame({
       <section
         aria-label={`Setup step ${step} of ${TOTAL}`}
         className={cn(
-          "absolute inset-x-0 bottom-0 z-[5] flex flex-col overflow-y-auto rounded-t-[28px] bg-surface px-5 pt-5 pb-6 shadow-[var(--shadow-sheet)]",
+          "absolute inset-x-0 bottom-0 z-[5] flex flex-col overflow-y-auto rounded-t-[calc(28px*var(--rs,1))] bg-surface px-5 pt-5 pb-6 shadow-[var(--shadow-sheet)]",
           step === 1 ? "max-h-[72%]" : step >= 3 ? "top-[200px]" : "top-[224px]",
           "lg:inset-y-0 lg:right-0 lg:left-auto lg:max-h-none lg:w-[440px] lg:rounded-none lg:border-l lg:border-border lg:px-8 lg:pt-24 lg:pb-8 lg:shadow-none",
         )}

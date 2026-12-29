@@ -413,6 +413,18 @@ export function createFakeSupabase(
       return { status: 204 };
     }
     if (table === "trip_members") return json(tables.get("trip_members") ?? []);
+    // user_looks: one private row per account, guests included (saved by upsert).
+    if (table === "user_looks") {
+      const looks = tables.get("user_looks") ?? [];
+      if (method === "GET") return json(looks.filter((r) => r.user_id === userId && (!eq("user_id") || eq("user_id") === userId)));
+      if (method === "POST") {
+        const row = (Array.isArray(req.body) ? req.body[0] : req.body) as Row;
+        if (row.user_id !== userId) return json({ code: "42501", message: "permission denied", details: null, hint: null }, 403);
+        const old = looks.find((r) => r.user_id === userId);
+        tables.set("user_looks", [...looks.filter((r) => r.user_id !== userId), { ...old, ...row }]);
+        return { status: 201 };
+      }
+    }
     const rows = tables.get(table) ?? [];
     // Booking references are owner-only: a viewer gets no rows (row-level security), never an error.
     if (table === "flight_refs" && !isOwner())

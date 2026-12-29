@@ -54,9 +54,9 @@ export function MapStopCard({
   return (
     <aside
       aria-label={`${item.activity}, selected stop`}
-      className="pointer-events-auto absolute top-[7rem] right-4 z-[3] flex max-h-[calc(100%-8rem)] w-[min(300px,calc(100%-2rem))] flex-col overflow-hidden rounded-[20px] bg-surface text-fg shadow-float lg:right-8"
+      className="pointer-events-auto absolute top-[7rem] right-4 z-[3] flex max-h-[calc(100%-8rem)] w-[min(300px,calc(100%-2rem))] flex-col overflow-hidden rounded-[calc(20px*var(--rs,1))] bg-surface text-fg shadow-float lg:right-8"
     >
-      <div className="relative h-28 shrink-0 bg-gradient-to-br from-[#7fb4a5] to-[#2f6b5c]">
+      <div className="relative h-28 shrink-0 bg-gradient-to-br from-[var(--g2)] to-[var(--g1)]">
         {cover ? (
           <PhotoImg src={urlOf(cover)} alt={`Photo of ${item.activity}`} className="absolute inset-0 size-full object-cover" />
         ) : (
@@ -72,7 +72,7 @@ export function MapStopCard({
           aria-label="Close"
           className="absolute top-1 right-1 grid size-11 place-items-center rounded-full text-white"
         >
-          <span className="grid size-9 place-items-center rounded-full bg-[rgb(8_26_22/0.6)]">
+          <span className="grid size-9 place-items-center rounded-full bg-board/60">
             <X className="size-5" aria-hidden />
           </span>
         </button>

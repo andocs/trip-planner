@@ -97,7 +97,7 @@ function BottomSheet({ open, onOpenChange, title, description, children, footer,
           }}
           onCloseAutoFocus={restoreFocus}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[28px] bg-surface shadow-[var(--shadow-sheet)] outline-none",
+            "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[calc(28px*var(--rs,1))] bg-surface shadow-[var(--shadow-sheet)] outline-none",
             className,
           )}
         >

@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 
 const SIZES = {
   sm: "h-9 w-[26px] rounded-md text-xl",
-  md: "h-[46px] w-[34px] rounded-[7px] text-[26px]",
-  lg: "h-[74px] w-[52px] rounded-[10px] text-5xl",
+  md: "h-[46px] w-[34px] rounded-[calc(7px*var(--rs,1))] text-[26px]",
+  lg: "h-[74px] w-[52px] rounded-[calc(10px*var(--rs,1))] text-5xl",
 } as const;
 
 type Flip = { dir: "up" | "down"; /** per digit, counted from the right: did it change? */ changed: boolean[] };

@@ -19,12 +19,12 @@ export type StayStep = { step: "pick" } | { step: "form"; stay?: Stay; fromIdea?
  * The Stays page's "Add" button: a final, confirmed stay (the usual choice: pick it from the places already on the
  * board), or a plan / idea (which lives on the Places board until it is confirmed).
  */
-export function AddStayMenu({ onChoose, label = "Add", variant = "secondary" }: { onChoose: (s: StayStep) => void; label?: string; variant?: "secondary" | "primary" }) {
+export function AddStayMenu({ onChoose, label = "Add", variant = "primary" }: { onChoose: (s: StayStep) => void; label?: string; variant?: "secondary" | "primary" }) {
   const row = "flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-3 py-2 text-left outline-none data-[highlighted]:bg-surface-2";
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <Button size="sm" variant={variant} className="shrink-0">
+        <Button variant={variant} className="shrink-0 shadow-float">
           <Plus className="size-4" aria-hidden />
           {label}
           <ChevronDown className="size-4" aria-hidden />

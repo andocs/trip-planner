@@ -2,7 +2,8 @@
 
 import { BedDouble, BellRing, CalendarClock, ChevronRight, ShieldCheck, Ticket, TriangleAlert, Utensils, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { use, useSyncExternalStore } from "react";
+import { PreviewContext } from "@/components/looks/preview-context";
 import { useTrip } from "@/components/trip-gate";
 import { Card, CardTitle } from "@/components/ui/card";
 import { localISODate } from "@/lib/calc";
@@ -63,23 +64,9 @@ function useDismissed(tripId: string) {
  * owner's own notes from Pack follow. Nothing shows until there is something to say.
  */
 export function RemindersCard({ className }: { className?: string }) {
-  const trip = useTrip();
-  const stays = useStays();
-  const notes = useRows("reminders");
-  const itinerary = useRows("itinerary_items");
-  const { ideas, isPending } = useIdeas();
-  const today = useClientValue(() => localISODate(), null);
-  const { dismissed, dismiss } = useDismissed(trip.id);
-
-  if (!stays.isSuccess || !notes.isSuccess || !itinerary.isSuccess || isPending || !today) return null;
-
-  const auto = autoReminders({ stays: stays.data, ideas, items: itinerary.data, start: trip.start_date }, today).filter((r) => !dismissed.has(r.id));
-  const mine = notes.data;
-  if (auto.length === 0 && mine.length === 0) return null;
-
-  const shown = auto.slice(0, MAX_SHOWN);
-  const room = MAX_SHOWN - shown.length;
-  const more = auto.length - shown.length + Math.max(0, mine.length - room);
+  const reminders = useReminders();
+  if (!reminders) return null;
+  const { shown, mine, more, dismiss } = reminders;
 
   return (
     <Card className={cn("px-3.5 py-1.5 lg:px-4", className)} aria-label="Reminders">
@@ -121,7 +108,7 @@ export function RemindersCard({ className }: { className?: string }) {
             </li>
           );
         })}
-        {mine.slice(0, Math.max(0, room)).map((n) => (
+        {mine.map((n) => (
           <li key={n.id} className="flex min-h-12 items-center gap-3 border-t border-border py-1.5 text-[15px]">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg-muted" aria-hidden>
               <BellRing className="size-[18px]" strokeWidth={2.4} />
@@ -137,4 +124,29 @@ export function RemindersCard({ className }: { className?: string }) {
       )}
     </Card>
   );
+}
+
+/** What the Reminders card shows, whatever it looks like. Null while loading or with nothing to say. */
+export function useReminders() {
+  const trip = useTrip();
+  const stays = useStays();
+  const notes = useRows("reminders");
+  const itinerary = useRows("itinerary_items");
+  const { ideas, isPending } = useIdeas();
+  const today = useClientValue(() => localISODate(), null);
+  const { dismissed, dismiss } = useDismissed(trip.id);
+  // A Settings preview stays small.
+  const max = use(PreviewContext) ? 3 : MAX_SHOWN;
+
+  if (!stays.isSuccess || !notes.isSuccess || !itinerary.isSuccess || isPending || !today) return null;
+
+  const auto = autoReminders({ stays: stays.data, ideas, items: itinerary.data, start: trip.start_date }, today).filter((r) => !dismissed.has(r.id));
+  const mine = notes.data;
+  if (auto.length === 0 && mine.length === 0) return null;
+
+  const shown = auto.slice(0, max);
+  const room = max - shown.length;
+  const more = auto.length - shown.length + Math.max(0, mine.length - room);
+
+  return { shown, mine: mine.slice(0, Math.max(0, room)), more, dismiss };
 }

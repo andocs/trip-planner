@@ -23,10 +23,14 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 import type { ReactNode } from "react";
 import { CHIP_ICONS, MustFlag } from "@/components/ideas/idea-chips";
+import { useLook } from "@/components/look";
+import { stopCategory } from "@/components/looks/itinerary/category";
+import { TileBody } from "@/components/looks/itinerary/tile-body";
 import { PhotoImg } from "@/components/photos/photo-img";
 import { formatDay, formatDuration, formatMoney, formatTime } from "@/lib/format";
 import { KIND_LABEL, type Idea } from "@/lib/drafts";
@@ -39,23 +43,52 @@ import { cn } from "@/lib/utils";
 import { DayWeather } from "./day-weather";
 import type { WeatherDay } from "@/lib/weather";
 
+/* The other day header and stop card looks, loaded only when one is picked. */
+const DayHead = dynamic(() => import("@/components/looks/itinerary/day-head").then((m) => m.DayHead), { loading: () => null });
+const CardBody = dynamic(() => import("@/components/looks/itinerary/card-body").then((m) => m.CardBody), { loading: () => null });
+const DAY_LOOKS = ["calendar", "flap", "meter", "label", "colour"];
+const CARD_LOOKS = ["strip", "ticket", "bar", "chips"];
+const CAT_ICON = { food: Utensils, stay: BedDouble, transport: Bus, sight: Landmark };
+
 type Item = Row<"itinerary_items">;
 const KIND_ICON: Record<string, LucideIcon> = { stay: BedDouble, food: Utensils, sight: Landmark };
 const MODE_ICON: Record<string, LucideIcon> = { walk: Footprints, taxi: Car, bus: Bus, train: Train, motorbike: Bike, flight: Plane };
 const BUFFER_ICON: Record<string, LucideIcon> = { rest: Coffee, meal: Utensils, waiting: Hourglass, "check-in/out": LogIn };
 
-/** The numbered circle on the dotted line. */
-function Node({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "stay" | "tentative" }) {
+/** The list the rows sit in: it draws the dotted line behind their circles. */
+export const TIMELINE = "relative before:absolute before:top-6 before:bottom-6 before:left-[19px] before:border-l-[3px] before:border-dotted before:border-line-strong";
+
+/** The numbered circle on the dotted line. `look` is the picked stop marker, `cat` the category it takes its colour and icon from. */
+function Node({ children, tone = "ink", look, cat }: { children: ReactNode; tone?: "ink" | "stay" | "tentative"; look?: string; cat: keyof typeof CAT_ICON }) {
+  // A tentative stop keeps its open circle in every look.
+  const marker = tone === "tentative" || look === "current" ? undefined : look;
+  const Icon = CAT_ICON[cat];
+  let content = children;
+  // The number stays for screen readers where the look hides it. A stay's circle already holds its icon.
+  if (marker === "icon" && tone !== "stay")
+    content = (
+      <>
+        <Icon className="size-[18px]" strokeWidth={2.4} aria-hidden />
+        <span className="sr-only">{children}</span>
+      </>
+    );
+  if (marker === "dot") content = <span className="sr-only">{tone === "stay" ? "Stay" : children}</span>;
   return (
     <span
+      data-lcat={marker ? cat : undefined}
       className={cn(
         "relative z-[1] mt-4 grid size-10 place-items-center rounded-full font-mono text-[15px] font-bold shadow-[0_0_0_5px_var(--ground)]",
         tone === "ink" && "bg-ink text-ground",
         tone === "stay" && "bg-[var(--chart-3)] text-white",
         tone === "tentative" && "border-2 border-line-strong bg-ground text-fg-muted",
+        marker === "colour" && "it-marker",
+        marker === "icon" && "it-marker-icon",
+        marker === "squircle" && "it-marker-squircle",
+        marker === "dot" && "it-marker-dot",
+        marker === "board" && "it-marker-board",
       )}
     >
-      {children}
+      {content}
     </span>
   );
 }
@@ -74,7 +107,7 @@ function Thumb({ item, idea, images, urlOf, small }: { item: Item; idea?: Idea; 
   );
   return (
     <div
-      className={cn("relative shrink-0 self-stretch overflow-hidden rounded-[14px] bg-surface-2", small ? "size-16 self-center" : "min-h-36 w-[112px] lg:w-48")}
+      className={cn("relative shrink-0 self-stretch overflow-hidden rounded-[calc(14px*var(--rs,1))] bg-surface-2", small ? "size-16 self-center" : "min-h-36 w-[112px] lg:w-48")}
       title={cover ? (creditText(cover) ?? undefined) : undefined}
     >
       {cover ? (
@@ -120,13 +153,18 @@ export function StopCard({
   handle?: ReactNode;
   children?: ReactNode;
 }) {
+  const look = useLook("itinerary");
+  const tile = look.card === "tile";
+  const flat = CARD_LOOKS.includes(look.card);
   const rows = stopRows(item, idea, currency);
   const shown = compact ? rows.slice(0, 1) : rows;
   const type = item.type ?? (idea ? KIND_LABEL[idea.kind] : "Stop");
   const sub = item.note && !/^https?:\/\//i.test(item.note) ? item.note.split("\n")[0] : (item.city ?? "");
   return (
     <div className="grid grid-cols-[40px_1fr] gap-3.5 pb-5">
-      <Node tone={item.tentative ? "tentative" : "ink"}>{number}</Node>
+      <Node tone={item.tentative ? "tentative" : "ink"} look={look.marker} cat={stopCategory(type)}>
+        {number}
+      </Node>
       <div className="min-w-0">
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1">
@@ -143,31 +181,43 @@ export function StopCard({
         </div>
         <div
           className={cn(
-            "press-card relative mt-3 grid items-center gap-3 rounded-[22px] bg-surface p-2.5 shadow-card",
-            compact ? "grid-cols-[64px_1fr]" : "grid-cols-[112px_1fr] lg:grid-cols-[12rem_1fr] lg:p-3",
+            "press-card relative mt-3 items-center rounded-[calc(22px*var(--rs,1))] bg-surface",
+            flat
+              ? "it-tile overflow-hidden"
+              : tile
+              ? cn("it-tile flex gap-4 overflow-hidden p-3", (handle || canEdit) && "pr-14")
+              : cn("grid gap-3 p-2.5 shadow-card", compact ? "grid-cols-[64px_1fr]" : "grid-cols-[112px_1fr] lg:grid-cols-[12rem_1fr] lg:p-3"),
             item.tentative && "border-2 border-dashed border-line-strong bg-transparent shadow-none",
           )}
         >
           {/* The whole card opens it: an editor gets the form, a viewer the read-only view. Not while dragging, where the handle shows. */}
           {!handle && (
-            <button type="button" data-card-open onClick={onOpen} aria-label={`Open ${item.activity}`} className="absolute inset-0 rounded-[22px] focus-visible:outline-3 focus-visible:outline-[var(--focus)]" />
+            <button type="button" data-card-open onClick={onOpen} aria-label={`Open ${item.activity}`} className="absolute inset-0 rounded-[calc(22px*var(--rs,1))] focus-visible:outline-3 focus-visible:outline-[var(--focus)]" />
           )}
           <div className="absolute top-1 right-1 z-[1]">{handle ?? (canEdit ? <CardMenu item={item} onEdit={onEdit} onDone={onDone} onRemove={onRemove} /> : null)}</div>
-          <Thumb item={item} idea={idea} images={images} urlOf={urlOf} small={compact} />
-          <ul className={cn("pointer-events-none min-w-0", (handle || canEdit) && "pr-9")}>
-            {shown.map((r, n) => {
-              const Icon = CHIP_ICONS[r.icon] ?? Timer;
-              return (
-                <li key={r.label} className={cn("grid min-h-12 grid-cols-[22px_1fr] items-center gap-2.5 py-1", n > 0 && "border-t border-border")}>
-                  <Icon className={cn("size-[18px]", r.tone === "warn" ? "text-warn-text" : r.tone === "ok" ? "text-teal" : "text-teal")} strokeWidth={2.4} aria-hidden />
-                  <span className="min-w-0">
-                    <b className={cn("block truncate text-sm leading-tight", r.tone === "warn" && "text-warn-text")}>{r.value}</b>
-                    <small className="block text-xs text-fg-muted">{r.label}</small>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          {flat ? (
+            <CardBody look={look.card} item={item} type={type} warnings={rows.filter((r) => r.tone === "warn")} small={compact} />
+          ) : tile ? (
+            <TileBody item={item} type={type} cover={images[0]} urlOf={urlOf} warnings={rows.filter((r) => r.tone === "warn")} small={compact} />
+          ) : (
+            <>
+              <Thumb item={item} idea={idea} images={images} urlOf={urlOf} small={compact} />
+              <ul className={cn("pointer-events-none min-w-0", (handle || canEdit) && "pr-9")}>
+                {shown.map((r, n) => {
+                  const Icon = CHIP_ICONS[r.icon] ?? Timer;
+                  return (
+                    <li key={r.label} className={cn("grid min-h-12 grid-cols-[22px_1fr] items-center gap-2.5 py-1", n > 0 && "border-t border-border")}>
+                      <Icon className={cn("size-[18px]", r.tone === "warn" ? "text-warn-text" : r.tone === "ok" ? "text-teal" : "text-teal")} strokeWidth={2.4} aria-hidden />
+                      <span className="min-w-0">
+                        <b className={cn("block truncate text-sm leading-tight", r.tone === "warn" && "text-warn-text")}>{r.value}</b>
+                        <small className="block text-xs text-fg-muted">{r.label}</small>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </div>
         {children}
       </div>
@@ -266,9 +316,10 @@ export function ConnectorRow({
 
 /** A stay on its check-in or check-out day. Worked out from the Stays page, never stored here. */
 export function StayRow({ mark, status }: { mark: StayMark; status: string }) {
+  const look = useLook("itinerary");
   return (
     <div className="grid grid-cols-[40px_1fr] gap-3.5 pb-5">
-      <Node tone="stay">
+      <Node tone="stay" look={look.marker} cat="stay">
         <BedDouble className="size-[18px]" strokeWidth={2.4} aria-hidden />
       </Node>
       <Link href="/stays" className="mt-1 block min-w-0 rounded-2xl py-1">
@@ -283,17 +334,29 @@ export function StayRow({ mark, status }: { mark: StayMark; status: string }) {
 /** The quiet divider between days: the day, its date (worked out from the trip start), the total and a soft warning. */
 /** The day divider, as in the mockup: a centred label with a quiet line either side. No add button here. */
 export function DaySplit({ group, totals, weather }: { group: DayGroup; totals: DayTotals; weather?: WeatherDay }) {
+  const dayhead = useLook("itinerary").dayhead;
+  const gradient = dayhead === "gradient";
   const title = group.day === null ? "Unscheduled" : `Day ${group.day}${group.date ? ` · ${formatDay(group.date)}` : ""}`;
   const summary = totals.total ? formatTotal(totals.total) : null;
   return (
     <div role="separator" aria-label={title} className="mb-6 ml-[54px] flex flex-col items-center gap-2">
       <div className="flex w-full items-center gap-3">
         <span aria-hidden className="h-px flex-1 bg-line" />
-        <span className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-bold text-fg-muted shadow-[inset_0_0_0_1.5px_var(--line)]">
-          <CalendarDays className="size-3.5" strokeWidth={2.4} aria-hidden />
-          {title}
-          {summary && <span className="font-mono font-medium">{summary}</span>}
-        </span>
+        {/* "Unscheduled" has no day number or date, so it keeps the plain pill. */}
+        {group.day !== null && DAY_LOOKS.includes(dayhead) ? (
+          <DayHead look={dayhead} day={group.day} date={group.date} minutes={totals.total} hours={summary ?? "0h"} />
+        ) : (
+          <span
+            className={cn(
+              "inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold",
+              gradient ? "it-dayhead-gradient" : "bg-surface text-fg-muted shadow-[inset_0_0_0_1.5px_var(--line)]",
+            )}
+          >
+            <CalendarDays className="size-3.5" strokeWidth={2.4} aria-hidden />
+            {title}
+            {summary && <span className="font-mono font-medium">{summary}</span>}
+          </span>
+        )}
         <span aria-hidden className="h-px flex-1 bg-line" />
       </div>
       {(weather || totals.long) && (

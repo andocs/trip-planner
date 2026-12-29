@@ -273,7 +273,7 @@ function UploadTab({
           type="button"
           disabled={full}
           onClick={() => input.current?.click()}
-          className="flex w-full flex-col items-center gap-2 rounded-[18px] border-2 border-dashed border-line-strong px-4 py-6 text-center text-fg-muted disabled:opacity-50"
+          className="flex w-full flex-col items-center gap-2 rounded-[calc(18px*var(--rs,1))] border-2 border-dashed border-line-strong px-4 py-6 text-center text-fg-muted disabled:opacity-50"
         >
           <ImagePlus className="size-[30px]" strokeWidth={1.8} aria-hidden />
           <b className="text-base text-fg">Choose a photo</b>

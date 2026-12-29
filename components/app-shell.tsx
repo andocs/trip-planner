@@ -125,7 +125,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop rail */}
       <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col border-r border-border bg-surface px-4 py-6 lg:flex">
         <div className="mb-6 flex items-center gap-2.5 px-2">
-          <span className="grid size-9 place-items-center rounded-[11px] bg-ink text-ground" aria-hidden>
+          <span className="grid size-9 place-items-center rounded-[calc(11px*var(--rs,1))] bg-ink text-ground" aria-hidden>
             <svg
               viewBox="0 0 24 24"
               className="size-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"

@@ -965,6 +965,12 @@ export type Database = {
           },
         ]
       }
+      user_looks: {
+        Row: { user_id: string; look: Json; arrange: Json; updated_at: string }
+        Insert: { user_id: string; look?: Json; arrange?: Json; updated_at?: string }
+        Update: { user_id?: string; look?: Json; arrange?: Json; updated_at?: string }
+        Relationships: []
+      }
       reminders: {
         Row: {
           created_at: string

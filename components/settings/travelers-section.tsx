@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, UserPlus } from "lucide-react";
+import { useLook } from "@/components/look";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -15,7 +16,13 @@ import dynamic from "next/dynamic";
 const TravelerSheet = dynamic(() => import("./travelers-sheet").then((m) => m.TravelerSheet), { ssr: false });
 export { TravelerSheet };
 
-export function TravelersSection() {
+const TravelerViews = dynamic(() => import("@/components/looks/settings/traveler-views").then((m) => m.TravelerViews), {
+  loading: () => null,
+});
+
+/** `limit` lists only the first few travelers (the Settings preview). */
+export function TravelersSection({ limit }: { limit?: number } = {}) {
+  const kind = useLook("settings").travelers;
   const { data: travelers, isPending } = useRows("travelers", bySort);
   const sheet = useSheet<Row<"travelers">>();
   // Travelers who joined with the invite link: Google linked (an email) or still a guest on one browser. Owner only.
@@ -48,9 +55,11 @@ export function TravelersSection() {
       </div>
       {isPending ? (
         <Skeleton className="mt-3 h-14" />
+      ) : travelers?.length && (kind === "cards" || kind === "stack" || kind === "chips" || kind === "table") ? (
+        <TravelerViews kind={kind} travelers={travelers} chip={chip} onEdit={sheet.openEdit} limit={limit} />
       ) : travelers?.length ? (
         <List className="mt-2">
-          {travelers.map((t, i) => (
+          {travelers.slice(0, limit).map((t, i) => (
             <ListButton
               key={t.id}
               leading={<Avatar name={t.name} index={i} />}

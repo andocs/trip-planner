@@ -30,9 +30,9 @@ export function GateLayout({ children }: { children: ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-[var(--sea)] lg:items-center">
       <MapBackdrop />
-      <section className="relative flex w-full flex-col gap-3.5 rounded-t-[28px] bg-surface px-6 pt-7 pb-9 shadow-[var(--shadow-sheet)] lg:w-[460px] lg:rounded-[28px] lg:p-9 lg:shadow-[0_24px_60px_rgb(0_0_0/0.2)] dark:lg:shadow-[0_0_0_1px_var(--line),0_24px_60px_rgb(0_0_0/0.5)]">
+      <section className="relative flex w-full flex-col gap-3.5 rounded-t-[calc(28px*var(--rs,1))] bg-surface px-6 pt-7 pb-9 shadow-[var(--shadow-sheet)] lg:w-[460px] lg:rounded-[calc(28px*var(--rs,1))] lg:p-9 lg:shadow-[0_24px_60px_rgb(0_0_0/0.2)] dark:lg:shadow-[0_0_0_1px_var(--line),0_24px_60px_rgb(0_0_0/0.5)]">
         <div className="flex items-center gap-2.5 font-display text-lg font-extrabold">
-          <span className="grid size-9 place-items-center rounded-[11px] bg-ink text-ground" aria-hidden>
+          <span className="grid size-9 place-items-center rounded-[calc(11px*var(--rs,1))] bg-ink text-ground" aria-hidden>
             <MapPinned className="size-5" />
           </span>
           Trip Planner

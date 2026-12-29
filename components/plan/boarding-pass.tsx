@@ -1,6 +1,9 @@
 "use client";
 
 import { Lock, Plane, Star } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useLook } from "@/components/look";
+import { airlineTone } from "@/components/looks/flights/airline-tone";
 import { LogExpenseRow } from "@/components/plan/log-expense";
 import { Button } from "@/components/ui/button";
 import { useCanEdit, useTrip } from "@/components/trip-gate";
@@ -14,6 +17,8 @@ import type { Row } from "@/lib/queries/table";
 import { cn } from "@/lib/utils";
 
 type Flight = Row<"flights">;
+
+const MoreDetails = dynamic(() => import("@/components/looks/flights/more-details"));
 
 const time = (ts: string | null) => (ts && ts.length >= 16 ? formatTime(ts.slice(11, 16)) : "");
 
@@ -42,7 +47,7 @@ function Stripes() {
 
 function Fact({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-2 p-2 lg:px-2.5">
+    <div className="lk-pass-fact flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-2 p-2 lg:px-2.5">
       <dt className="font-mono text-xs font-bold tracking-[0.1em] text-fg-muted uppercase">{label}</dt>
       <dd
         className={cn(
@@ -53,6 +58,27 @@ function Fact({ label, value }: { label: string; value: string | null }) {
         {value || "Not set"}
       </dd>
     </div>
+  );
+}
+
+/** "Chips" look for terminal / gate / seat. */
+function Chips({ facts }: { facts: [label: string, value: string | null][] }) {
+  return (
+    <dl className="flex flex-wrap gap-2 px-[18px] pb-4 lg:px-6 lg:pb-5">
+      {facts.map(([label, value]) => (
+        <div key={label} className="lk-pass-fact inline-flex min-h-9 max-w-full items-baseline gap-2 rounded-full bg-surface-2 px-4 py-2">
+          <dt className="lk-pass-label font-mono text-[11px] font-bold tracking-[0.14em] text-fg-muted uppercase">{label}</dt>
+          <dd className="truncate font-mono text-sm font-bold tabular-nums">
+            {value || (
+              <>
+                <span aria-hidden>—</span>
+                <span className="sr-only">Not set</span>
+              </>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -87,6 +113,7 @@ export function BoardingPass({
 }) {
   const trip = useTrip();
   const canEdit = useCanEdit();
+  const look = useLook("flights");
   const idea = isIdeaStatus(f.status);
   const cancelled = f.status === "Cancelled";
   const minutes = flightMinutes(f);
@@ -115,7 +142,7 @@ export function BoardingPass({
         <span>
           <span
             className={cn(
-              "block font-display text-[44px] leading-[0.95] font-extrabold tracking-[0.02em] lg:text-[56px]",
+              "lk-pass-code block font-display text-[44px] leading-[0.95] font-extrabold tracking-[0.02em] lg:text-[56px]",
               cancelled && "text-fg-muted line-through decoration-2",
             )}
           >
@@ -136,9 +163,9 @@ export function BoardingPass({
           aria-hidden={!minutes}
         >
           <span className="flex w-full items-center gap-1.5 text-ink">
-            <i className="h-0 flex-1 border-t-2 border-dashed border-line-strong" />
+            <i className="lk-pass-line h-0 flex-1 border-t-2 border-dashed border-line-strong" />
             <Plane className="size-5 shrink-0" strokeWidth={2.2} aria-hidden />
-            <i className="h-0 flex-1 border-t-2 border-dashed border-line-strong" />
+            <i className="lk-pass-line h-0 flex-1 border-t-2 border-dashed border-line-strong" />
           </span>
           {minutes ? <span className="text-[13px] font-bold tabular-nums">{formatDuration(minutes)}</span> : null}
           <span className="sr-only">{`${from} to ${to}${minutes ? `, ${formatDuration(minutes)}` : ""}`}</span>
@@ -146,7 +173,7 @@ export function BoardingPass({
         <span className="text-right">
           <span
             className={cn(
-              "block font-display text-[44px] leading-[0.95] font-extrabold tracking-[0.02em] lg:text-[56px]",
+              "lk-pass-code block font-display text-[44px] leading-[0.95] font-extrabold tracking-[0.02em] lg:text-[56px]",
               cancelled && "text-fg-muted line-through decoration-2",
             )}
           >
@@ -180,13 +207,15 @@ export function BoardingPass({
     <article
       aria-label={`${from} to ${to}, ${f.airline ?? "airline not set"} ${f.flight_no ?? ""}, ${f.status}`}
       className={cn(
-        "press-card relative flex flex-col rounded-[22px] text-fg lg:flex-row",
+        "press-card relative flex flex-col rounded-[calc(22px*var(--rs,1))] text-fg lg:flex-row",
         idea ? "bg-transparent ring-2 ring-line-strong ring-inset" : "bg-surface shadow-card",
         f.status === "Done" && "opacity-80",
         pick?.picked && !cancelled && "outline-[3px] outline-offset-2 outline-teal",
+        look.pass !== "current" && `lk-pass-${look.pass}`,
       )}
+      data-air={look.pass === "airline" ? airlineTone(f.airline, f.flight_no) : undefined}
     >
-      <div className="relative min-w-0 flex-1">
+      <div className="lk-pass-main relative min-w-0 flex-1">
         {canEdit ? (
           <button
             type="button"
@@ -200,30 +229,45 @@ export function BoardingPass({
         ) : (
           <div className="flex flex-col gap-3.5 p-[18px] pb-4 lg:px-6 lg:py-5">{body}</div>
         )}
-        <div className="absolute top-3.5 right-3.5 lg:top-4 lg:right-5">
+        <div className="lk-pass-status absolute top-3.5 right-3.5 lg:top-4 lg:right-5">
           {canEdit ? (
             <StatusChip status={f.status} label={`${f.from_code ?? "?"} to ${f.to_code ?? "?"}`} onChange={onStatus} />
           ) : (
             <StatusBadge status={f.status} />
           )}
         </div>
-        <dl className="grid grid-cols-3 gap-1.5 px-[18px] pb-4 lg:gap-2 lg:px-6 lg:pb-5">
-          <Fact label="Terminal" value={f.terminal} />
-          <Fact label="Gate" value={f.gate} />
-          <Fact label="Seat" value={f.seat} />
-        </dl>
+        {look.details === "chips" ? (
+          <Chips facts={[["Terminal", f.terminal], ["Gate", f.gate], ["Seat", f.seat]]} />
+        ) : look.details === "current" ? (
+          <dl className="grid grid-cols-3 gap-1.5 px-[18px] pb-4 lg:gap-2 lg:px-6 lg:pb-5">
+            <Fact label="Terminal" value={f.terminal} />
+            <Fact label="Gate" value={f.gate} />
+            <Fact label="Seat" value={f.seat} />
+          </dl>
+        ) : (
+          <MoreDetails
+            variant={look.details}
+            facts={[["Terminal", f.terminal], ["Gate", f.gate], ["Seat", f.seat]]}
+            onOpen={canEdit ? onOpen : undefined}
+          />
+        )}
       </div>
 
       {/* perforation, with a notch cut out at each end */}
       <div
         aria-hidden
-        className="relative mx-[18px] shrink-0 border-t-2 border-dashed border-line-strong before:absolute before:-top-3 before:-left-[29px] before:size-[22px] before:rounded-full before:bg-ground before:content-[''] after:absolute after:-top-3 after:-right-[29px] after:size-[22px] after:rounded-full after:bg-ground after:content-[''] lg:mx-0 lg:my-[18px] lg:border-t-0 lg:border-l-2 lg:before:-top-[30px] lg:before:-left-3 lg:after:top-auto lg:after:right-auto lg:after:-bottom-[30px] lg:after:-left-3"
+        className="lk-pass-perf relative mx-[18px] shrink-0 border-t-2 border-dashed border-line-strong before:absolute before:-top-3 before:-left-[29px] before:size-[22px] before:rounded-full before:bg-ground before:content-[''] after:absolute after:-top-3 after:-right-[29px] after:size-[22px] after:rounded-full after:bg-ground after:content-[''] lg:mx-0 lg:my-[18px] lg:border-t-0 lg:border-l-2 lg:before:-top-[30px] lg:before:-left-3 lg:after:top-auto lg:after:right-auto lg:after:-bottom-[30px] lg:after:-left-3"
       />
 
-      <div className="flex shrink-0 flex-col gap-3 p-[18px] pt-4 lg:w-[264px] lg:p-[22px]">
+      <div
+        className={cn(
+          "lk-pass-stub flex shrink-0 flex-col gap-3 p-[18px] pt-4 lg:w-[264px] lg:p-[22px]",
+          look.pass === "board" && "dark lk-night",
+        )}
+      >
         {(ref || hidden || canEdit) && (
           <div className="flex flex-col gap-0.5">
-            <span className="font-mono text-xs font-bold tracking-[0.1em] text-fg-muted uppercase">
+            <span className="lk-pass-label font-mono text-xs font-bold tracking-[0.1em] text-fg-muted uppercase">
               Booking ref
             </span>
             {hidden ? (

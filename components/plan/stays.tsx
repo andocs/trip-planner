@@ -1,9 +1,17 @@
 "use client";
 
+import { ArrangeKebab, ArrangeProvider, Board } from "@/components/arrange/arrange";
 import { Ban, BedDouble, CalendarDays, Clock, Coffee, EllipsisVertical, MapPin, NotebookText, Pencil, Ticket, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { useLook } from "@/components/look";
+import { StaysBanner } from "@/components/looks/stays/banner";
+import { tripDays } from "@/components/looks/stays/coverage";
+import { PhotoStayCard } from "@/components/looks/stays/photo-card";
+import { StampStatus } from "@/components/looks/stays/stamp-status";
+import { SummaryTiles } from "@/components/looks/stays/summary-tiles";
+import { TripNights } from "@/components/looks/stays/trip-nights";
 import { CoverHero } from "@/components/photos/cover-hero";
 import { LogExpenseRow } from "@/components/plan/log-expense";
 import { EditOnly, useCanEdit, useTrip } from "@/components/trip-gate";
@@ -24,14 +32,22 @@ import { cancellationFact, checkInFact, isBooked, parseStayDetails, type Fact } 
 import { useClientValue } from "@/lib/use-client-value";
 import { cn } from "@/lib/utils";
 
+/** The other look options: each loads only for an account that picked it (no ssr: false, so no flash). */
+const StaysHeader = dynamic(() => import("@/components/looks/stays/header-looks").then((m) => m.StaysHeader));
+const StaySummaryLook = dynamic(() => import("@/components/looks/stays/summary-looks").then((m) => m.StaySummaryLook));
+const CoverageLook = dynamic(() => import("@/components/looks/stays/coverage-looks").then((m) => m.CoverageLook));
+const StayCardLook = dynamic(() => import("@/components/looks/stays/card-looks").then((m) => m.StayCardLook));
+const StatusLook = dynamic(() => import("@/components/looks/stays/status-looks").then((m) => m.StatusLook));
+const CityGroups = dynamic(() => import("@/components/looks/stays/city-groups").then((m) => m.CityGroups));
+
 /** Form sheets load on first open, keeping zod / react-hook-form / vaul out of the page's initial JS. */
 const StayFlow = dynamic(() => import("./stay-flow").then((m) => m.StayFlow), { ssr: false });
 
-const byCheckIn = (a: Stay, b: Stay) =>
+export const byCheckIn =(a: Stay, b: Stay) =>
   (a.check_in ?? "9").localeCompare(b.check_in ?? "9") || a.created_at.localeCompare(b.created_at);
 
 /** A stay IS its hotel idea (same id), so its photos are the idea's photos: nothing new is stored or fetched. */
-function useStayPhotos() {
+export function useStayPhotos() {
   const { byIdea } = useImages();
   const urlOf = usePhotoUrls();
   const imagesFor = (s: Stay): ImageRow[] => byIdea.get(ideaKey("hotel_ideas", s.id)) ?? [];
@@ -78,56 +94,289 @@ function datesLine(s: Stay, n: number | null) {
     : "Dates not set";
 }
 
-export function Stays() {
+/** The figures the header and summary show. Cancelled stays count in none of them. */
+function useStayFigures(stays: Stay[]) {
   const trip = useTrip();
-  const canEdit = useCanEdit();
-  const { data: stays = [], isPending } = useStays(byCheckIn);
-  const setStatus = useSetStayStatus();
-  // What is open over the page: the idea picker, the stay form (the same form as a place), or an add-a-plan form.
-  const [flow, setFlow] = useState<StayStep | null>(null);
-  const photos = useStayPhotos();
-  const today = useClientValue(() => localISODate(), null);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const cur = trip.home_currency;
-
   const active = stays.filter((s) => s.status !== "Cancelled");
   const total = active.reduce((s, x) => s + Number(x.total ?? 0), 0);
   const nights = active.reduce((s, x) => s + (stayNights(x.check_in, x.check_out) ?? 0), 0);
   const needed = tripNights(trip.start_date, trip.end_date);
   const booked = active.filter((s) => isBooked(s.status)).length;
-  const opened = stays.find((s) => s.id === openId);
+  const nightsText = needed !== null ? `${nights} of ${needed}` : String(nights);
+  return { active: active.length, total: formatMoney(total, trip.home_currency), nights, needed, nightsText, booked };
+}
 
+/** Total, nights and booked: today's strip of figures, or one of the other summary looks. */
+export function StaySummary({ stays }: { stays: Stay[] }) {
+  const f = useStayFigures(stays);
+  const { summary } = useLook("stays");
+  if (summary === "rings" || summary === "big" || summary === "sentence" || summary === "board")
+    return <StaySummaryLook look={summary} count={stays.length} {...f} />;
+  if (summary === "tiles")
+    return (
+      <SummaryTiles
+        tiles={[
+          { label: "Total stays", value: f.total },
+          { label: "Nights covered", value: f.nightsText, share: f.needed ? f.nights / f.needed : 0 },
+          { label: "Booked", value: `${f.booked} of ${f.active}`, share: f.active ? f.booked / f.active : 0 },
+        ]}
+      />
+    );
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        {stays.length > 0 ? (
-          <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-2.5 rounded-[18px] bg-surface p-3.5 shadow-card sm:flex sm:gap-8">
-            <div className="col-span-2 sm:col-span-1">
-              <dd className="font-mono text-[17px] font-bold">{formatMoney(total, cur)}</dd>
-              <dt className="text-xs font-bold text-fg-muted">Total stays</dt>
-            </div>
-            <div>
-              <dd className="font-mono text-[17px] font-bold">
-                {nights}
-                {needed !== null && ` of ${needed}`}
-              </dd>
-              <dt className="text-xs font-bold text-fg-muted">Nights covered</dt>
-            </div>
-            <div>
-              <dd className="font-mono text-[17px] font-bold">
-                {booked} of {active.length}
-              </dd>
-              <dt className="text-xs font-bold text-fg-muted">Booked</dt>
-            </div>
-          </dl>
-        ) : (
-          <p className="text-sm text-fg-muted">Where you&rsquo;ll sleep each night, and what&rsquo;s booked.</p>
-        )}
-        <EditOnly>
-          <AddStayMenu onChoose={setFlow} />
-        </EditOnly>
+    <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-2.5 rounded-[calc(18px*var(--rs,1))] bg-surface p-3.5 shadow-card sm:flex sm:gap-8">
+      <div className="col-span-2 sm:col-span-1">
+        <dd className="font-mono text-[17px] font-bold">{f.total}</dd>
+        <dt className="text-xs font-bold text-fg-muted">Total stays</dt>
       </div>
+      <div>
+        <dd className="font-mono text-[17px] font-bold">{f.nightsText}</dd>
+        <dt className="text-xs font-bold text-fg-muted">Nights covered</dt>
+      </div>
+      <div>
+        <dd className="font-mono text-[17px] font-bold">
+          {f.booked} of {f.active}
+        </dd>
+        <dt className="text-xs font-bold text-fg-muted">Booked</dt>
+      </div>
+    </dl>
+  );
+}
 
+/** The top of the page: header (with the add button) and summary. */
+export function StaysTop({ stays, add, noSummary }: { stays: Stay[]; add: ReactNode; noSummary?: boolean }) {
+  const f = useStayFigures(stays);
+  const look = useLook("stays");
+  // The new headers and summaries describe stays, so with none yet (or while loading) today's page is shown.
+  const header = stays.length > 0 ? look.header : "current";
+  const ownHeader = header !== "current";
+  const ownSummary = stays.length > 0 && look.summary !== "current";
+  const line = `${stays.length} ${stays.length === 1 ? "stay" : "stays"} · ${f.nightsText} nights · ${f.booked} of ${f.active} booked`;
+  return (
+    <>
+      {header === "banner" && <StaysBanner line={line} total={f.total} add={add} />}
+      {(header === "count" || header === "sticky" || header === "split" || header === "fab") && (
+        <StaysHeader look={header} count={stays.length} line={line} total={f.total} add={add} />
+      )}
+      {!(ownHeader && ownSummary) && (
+        <div className="flex items-start justify-between gap-3">
+          {ownSummary ? null : stays.length > 0 ? (
+            <StaySummary stays={stays} />
+          ) : (
+            <p className="text-sm text-fg-muted">Where you&rsquo;ll sleep each night, and what&rsquo;s booked.</p>
+          )}
+          {!ownHeader && (
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {add}
+              <ArrangeKebab />
+            </div>
+          )}
+        </div>
+      )}
+      {ownSummary && !noSummary && <StaySummary stays={stays} />}
+    </>
+  );
+}
+
+/** One stay in the list, in the account's card and status looks. */
+export function StayCard({
+  stay: s,
+  photos,
+  today,
+  onOpen,
+}: {
+  stay: Stay;
+  photos: ReturnType<typeof useStayPhotos>;
+  today: string | null;
+  onOpen: () => void;
+}) {
+  const trip = useTrip();
+  const canEdit = useCanEdit();
+  const setStatus = useSetStayStatus();
+  const look = useLook("stays");
+  const cur = trip.home_currency;
+  const n = stayNights(s.check_in, s.check_out);
+  const ppn = pricePerNight(s.total, n);
+  const d = parseStayDetails(s.details);
+  const row = look.layout === "list"; // one row per stay, always today's card
+  const change = canEdit ? (v: Parameters<typeof setStatus>[1]) => setStatus(s.id, v) : undefined;
+  const status =
+    look.status === "stamp" ? (
+      <StampStatus status={s.status} label={s.hotel} onChange={change} />
+    ) : look.status === "tracker" || look.status === "dot" || look.status === "chip" ? (
+      <StatusLook look={look.status} status={s.status} label={s.hotel} onChange={change} />
+    ) : (
+      <span className="inline-block rounded-full bg-surface px-0.5 text-fg shadow-float">
+        {canEdit ? (
+          <StatusChip status={s.status} label={s.hotel} onChange={(v) => setStatus(s.id, v)} />
+        ) : (
+          <StatusBadge status={s.status} />
+        )}
+      </span>
+    );
+  const facts = (
+    <Facts
+      facts={[
+        cancellationFact(d, today),
+        isBooked(s.status) ? checkInFact(s.check_in, s.check_out, today) : null,
+        d.breakfast ? { label: "Breakfast included" } : null,
+      ]}
+    />
+  );
+  const price =
+    s.total === null
+      ? null
+      : ppn !== null
+        ? { amount: formatMoney(ppn, cur), unit: "night" as const, total: formatMoney(s.total, cur) }
+        : { amount: formatMoney(s.total, cur), unit: "stay" as const, total: null };
+  const place = [s.city, s.room].filter(Boolean).join(" · ");
+  if (!row && (look.card === "pass" || look.card === "key" || look.card === "tiles" || look.card === "receipt"))
+    return (
+      <li>
+        <StayCardLook
+          look={look.card}
+          name={s.hotel}
+          place={place}
+          checkIn={s.check_in}
+          checkOut={s.check_out}
+          nights={n}
+          price={price}
+          onOpen={onOpen}
+          status={status}
+          facts={facts}
+          footer={<LogExpenseRow kind="hotel_ideas" item={s} className="pb-0" />}
+        />
+      </li>
+    );
+  if (!row && look.card === "photo")
+    return (
+      <li>
+        <PhotoStayCard
+          name={s.hotel}
+          place={place}
+          dates={datesLine(s, n)}
+          images={photos.imagesFor(s)}
+          urlOf={photos.urlOf}
+          onOpen={onOpen}
+          status={status}
+          price={price}
+          facts={facts}
+          footer={<LogExpenseRow kind="hotel_ideas" item={s} className="pb-0" />}
+        />
+      </li>
+    );
+  return (
+    <li>
+      <article
+        aria-label={s.hotel}
+        className={cn("press-card flex h-full overflow-hidden rounded-[calc(22px*var(--rs,1))] bg-surface shadow-card", row ? "flex-row" : "flex-col")}
+      >
+        <div className={cn("relative", row && "w-28 shrink-0 sm:w-[200px]")}>
+          <button type="button" data-card-open onClick={onOpen} className={cn("block w-full text-left", row && "h-full")} aria-label={`Open ${s.hotel}`}>
+            <Photo stay={s} photos={photos} className={row ? "aspect-auto h-full min-h-[130px]" : "aspect-[16/10] lg:aspect-[4/3]"} />
+          </button>
+          {!row && <span className="absolute top-2.5 left-2.5">{status}</span>}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4">
+          {row && <span className="w-fit">{status}</span>}
+          <button type="button" onClick={onOpen} className="flex flex-col gap-1.5 text-left">
+            <h3 className="font-display text-[19px] leading-[1.15] font-extrabold tracking-tight">{s.hotel}</h3>
+            {(s.city || s.room) && (
+              <span className="flex items-center gap-1.5 text-sm text-fg-muted">
+                <MapPin className="size-[15px] shrink-0" strokeWidth={2.4} aria-hidden />
+                <span className="truncate">{[s.city, s.room].filter(Boolean).join(" · ")}</span>
+              </span>
+            )}
+            <span className="flex items-center gap-1.5 text-sm font-bold">
+              <CalendarDays className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+              {datesLine(s, n)}
+            </span>
+          </button>
+          {facts}
+          {s.total !== null && (
+            <p className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border pt-2.5">
+              <span className="font-mono text-lg font-bold whitespace-nowrap tabular-nums">
+                {ppn !== null ? formatMoney(ppn, cur) : formatMoney(s.total, cur)}
+                <small className="font-sans text-[13px] font-medium text-fg-muted"> / {ppn !== null ? "night" : "stay"}</small>
+              </span>
+              {ppn !== null && (
+                <span className="text-[13px] whitespace-nowrap text-fg-muted">
+                  total <b className="font-mono text-fg">{formatMoney(s.total, cur)}</b>
+                </span>
+              )}
+            </p>
+          )}
+          <LogExpenseRow kind="hotel_ideas" item={s} />
+        </div>
+      </article>
+    </li>
+  );
+}
+
+const LAYOUTS = {
+  current: "grid gap-4 lg:grid-cols-3 lg:gap-5",
+  twoup: "grid gap-4 sm:grid-cols-2 lg:gap-5",
+  fourup: "grid [&>li]:min-w-0 [&_article]:w-full gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+  mosaic: "grid [&>li]:min-w-0 [&_article]:w-full grid-flow-dense gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:[&>li:first-child]:col-span-2 sm:[&>li:first-child]:row-span-2",
+  list: "grid gap-2.5",
+};
+
+/** The stay cards in the account's layout. */
+export function StayList({
+  stays,
+  photos,
+  today,
+  onOpen,
+}: {
+  stays: Stay[];
+  photos: ReturnType<typeof useStayPhotos>;
+  today: string | null;
+  onOpen: (id: string) => void;
+}) {
+  const { layout } = useLook("stays");
+  const card = (s: Stay) => <StayCard key={s.id} stay={s} photos={photos} today={today} onOpen={() => onOpen(s.id)} />;
+  if (layout === "city") return <CityGroups stays={stays} renderStay={card} />;
+  return <ul className={LAYOUTS[layout as keyof typeof LAYOUTS] ?? LAYOUTS.current}>{stays.map(card)}</ul>;
+}
+
+export function Stays() {
+  return (
+    <ArrangeProvider>
+      <StaysPage />
+    </ArrangeProvider>
+  );
+}
+
+function StaysPage() {
+  const trip = useTrip();
+  const canEdit = useCanEdit();
+  const { data: stays = [], isPending } = useStays(byCheckIn);
+  // What is open over the page: the idea picker, the stay form (the same form as a place), or an add-a-plan form.
+  const [flow, setFlow] = useState<StayStep | null>(null);
+  const photos = useStayPhotos();
+  const today = useClientValue(() => localISODate(), null);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const opened = stays.find((s) => s.id === openId);
+  const look = useLook("stays");
+  // The nights coverage describes stays, so with none yet (or while loading) it is left out.
+  const active = stays.filter((s) => s.status !== "Cancelled");
+  const days = look.coverage !== "current" && stays.length > 0 ? tripDays(trip.start_date, trip.end_date, active) : [];
+  const coverage =
+    days.length === 0 ? null : look.coverage === "segments" || look.coverage === "gantt" || look.coverage === "gaps" ? (
+      <CoverageLook look={look.coverage} days={days} stays={active} onFind={canEdit ? () => setFlow({ step: "pick" }) : undefined} />
+    ) : (
+      <TripNights days={days} />
+    );
+
+  // No Add button until the stays are read: the header changes then, which would close an open menu.
+  const add = isPending ? null : (
+    <EditOnly>
+      <AddStayMenu onChoose={setFlow} />
+    </EditOnly>
+  );
+  const ownSummary = stays.length > 0 && look.summary !== "current";
+  const list = (
+    <>
       {isPending ? (
         <Skeleton className="h-64" />
       ) : stays.length === 0 ? (
@@ -141,72 +390,26 @@ export function Stays() {
           </EditOnly>
         </div>
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-3 lg:gap-5">
-          {stays.map((s) => {
-            const n = stayNights(s.check_in, s.check_out);
-            const ppn = pricePerNight(s.total, n);
-            const d = parseStayDetails(s.details);
-            return (
-              <li key={s.id}>
-                <article aria-label={s.hotel} className="press-card flex h-full flex-col overflow-hidden rounded-[22px] bg-surface shadow-card">
-                  <div className="relative">
-                    <button type="button" data-card-open onClick={() => setOpenId(s.id)} className="block w-full text-left" aria-label={`Open ${s.hotel}`}>
-                      <Photo stay={s} photos={photos} className="aspect-[16/10] lg:aspect-[4/3]" />
-                    </button>
-                    <span className="absolute top-2.5 left-2.5 rounded-full bg-surface px-0.5 shadow-float">
-                      {canEdit ? (
-                        <StatusChip
-                          status={s.status}
-                          label={s.hotel}
-                          onChange={(status) => setStatus(s.id, status)}
-                        />
-                      ) : (
-                        <StatusBadge status={s.status} />
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col gap-2.5 p-4">
-                    <button type="button" onClick={() => setOpenId(s.id)} className="flex flex-col gap-1.5 text-left">
-                      <h3 className="font-display text-[19px] leading-[1.15] font-extrabold tracking-tight">{s.hotel}</h3>
-                      {(s.city || s.room) && (
-                        <span className="flex items-center gap-1.5 text-sm text-fg-muted">
-                          <MapPin className="size-[15px] shrink-0" strokeWidth={2.4} aria-hidden />
-                          <span className="truncate">{[s.city, s.room].filter(Boolean).join(" · ")}</span>
-                        </span>
-                      )}
-                      <span className="flex items-center gap-1.5 text-sm font-bold">
-                        <CalendarDays className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
-                        {datesLine(s, n)}
-                      </span>
-                    </button>
-                    <Facts
-                      facts={[
-                        cancellationFact(d, today),
-                        isBooked(s.status) ? checkInFact(s.check_in, s.check_out, today) : null,
-                        d.breakfast ? { label: "Breakfast included" } : null,
-                      ]}
-                    />
-                    {s.total !== null && (
-                      <p className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border pt-2.5">
-                        <span className="font-mono text-lg font-bold whitespace-nowrap tabular-nums">
-                          {ppn !== null ? formatMoney(ppn, cur) : formatMoney(s.total, cur)}
-                          <small className="font-sans text-[13px] font-medium text-fg-muted"> / {ppn !== null ? "night" : "stay"}</small>
-                        </span>
-                        {ppn !== null && (
-                          <span className="text-[13px] whitespace-nowrap text-fg-muted">
-                            total <b className="font-mono text-fg">{formatMoney(s.total, cur)}</b>
-                          </span>
-                        )}
-                      </p>
-                    )}
-                    <LogExpenseRow kind="hotel_ideas" item={s} />
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
+        <StayList stays={stays} photos={photos} today={today} onOpen={setOpenId} />
       )}
+    </>
+  );
+
+  return (
+    <div className="space-y-4">
+      <Board
+        name="stays"
+        top={<StaysTop stays={stays} add={add} noSummary />}
+        cards={[
+          ...(ownSummary ? [{ id: "summary", label: "Summary", zone: 0 as const, node: <StaySummary stays={stays} /> }] : []),
+          ...(coverage ? [{ id: "nights", label: "Trip nights", zone: 0 as const, node: coverage }] : []),
+          { id: "list", label: "Stay cards", zone: 0, node: list },
+        ]}
+      >
+        <StaysTop stays={stays} add={add} />
+        {coverage}
+        {list}
+      </Board>
 
       {opened && (
         <StayDetail
@@ -302,7 +505,7 @@ function StayDetail({
           <LogExpenseRow kind="hotel_ideas" item={stay} className="pb-0" />
         </div>
 
-        <Photo stay={stay} photos={photos} className="aspect-[2/1] rounded-[18px]" />
+        <Photo stay={stay} photos={photos} className="aspect-[2/1] rounded-[calc(18px*var(--rs,1))]" />
 
         <dl className="grid grid-cols-2 gap-2.5">
           <div className={cn(tile, "bg-teal-tint text-teal")}>

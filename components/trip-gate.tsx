@@ -172,7 +172,7 @@ function TripShell({ trip, role, canEdit, children }: { trip: Trip; role: Role; 
 function ArchivedBanner({ trip, isOwner }: { trip: Trip; isOwner: boolean }) {
   const restore = useArchiveTrip();
   return (
-    <div role="status" className="mb-3 flex flex-wrap items-center gap-2.5 rounded-[14px] bg-teal-tint px-3.5 py-2.5 text-sm font-bold text-teal">
+    <div role="status" className="mb-3 flex flex-wrap items-center gap-2.5 rounded-[calc(14px*var(--rs,1))] bg-teal-tint px-3.5 py-2.5 text-sm font-bold text-teal">
       <Archive className="size-[18px] shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">
         Archived <span className="font-medium text-fg-muted">· read-only until it is restored.</span>

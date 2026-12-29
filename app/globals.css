@@ -1,4 +1,12 @@
 @import "tailwindcss";
+@import "./looks/home.css";
+@import "./looks/itinerary.css";
+@import "./looks/places.css";
+@import "./looks/stays.css";
+@import "./looks/flights.css";
+@import "./looks/spend.css";
+@import "./looks/pack.css";
+@import "./looks/settings.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -11,40 +19,52 @@
   /* Height of the mobile bottom tab bar incl. the home-indicator inset. */
   --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
 
-  --ground: #eef3f0;
+  --ground: #ecf0f4;
   --surface: #ffffff;
-  --soft: #eef3f0;
-  --ink: #10302b;
-  --muted: #4f6b65;
-  --line: #e1eae6;
-  --line-strong: #c4d5ce;
-  --accent: #c93f1b; /* fills with white text (5.0:1) */
+  --soft: #e2e8ee;
+  --ink: #16222f;
+  --muted: #526477;
+  --line: #d8e0e8;
+  --line-strong: #bfccd8;
+  --accent: #b3461f; /* fills with white text (5.0:1) */
   --accent-ink: #ffffff;
-  --accent-text: #b53714; /* coral used as text or marks on a surface */
-  --accent-tint: #fbe6df;
-  --teal: #0e6b5c;
-  --teal-tint: #ddf0eb;
+  --accent-text: #9c3a15; /* coral used as text or marks on a surface */
+  --accent-tint: #f7e4dc;
+  --teal: #2b5f86;
+  --teal-tint: #dbe7f0;
   --teal-ink: #ffffff; /* text on a teal fill */
-  --board: #10302b;
+  --board: #16222f;
   --board-digit: #ffb400;
-  --board-seam: #0a1f1b;
+  --board-seam: #0b131c;
   --danger: #a8281a;
   --danger-tint: #fbe4e0;
   --warn: #a8690f;
   --warn-text: #8f5a0a; /* warn as text on a surface: 4.5:1+ */
   --warn-tint: #f6e6b8;
-  --focus: #0e6b5c;
+  --focus: #2b5f86;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 20px rgb(0 0 0 / 0.05);
   --shadow-float: 0 2px 8px rgb(0 0 0 / 0.14);
   --shadow-sheet: 0 -6px 24px rgb(0 0 0 / 0.1);
-  --scrim: rgb(16 48 43 / 0.38);
+  --scrim: rgb(22 34 47 / 0.38);
+  /* Gradient pair, its warm glint, page glows and category colours */
+  --g1: #1f3a52;
+  --g2: #3d6a8c;
+  --g3: #c9825f;
+  --glow1: rgb(61 106 140 / 0.12);
+  --glow2: rgb(201 130 95 / 0.06);
+  --c-food: #94672f;
+  --c-sight: #5d68a0;
+  --c-stay: #2f7a76;
+  --c-transport: #35688f;
+  --c-flight: #4a5ab0;
+  --frame: #d7c2ad;
 
   /* Map stand-ins and region charts */
-  --sea: #cfe6e0;
-  --land: #f4f8f3;
-  --coast: #b3d2c9;
-  --route: #c93f1b;
-  --map-land: #c4d5ce;
+  --sea: color-mix(in srgb, var(--g2) 22%, #fff);
+  --land: color-mix(in srgb, var(--g2) 6%, #fff);
+  --coast: color-mix(in srgb, var(--g2) 45%, #fff);
+  --route: var(--accent);
+  --map-land: var(--line-strong);
   --map-water: transparent;
 
   /* Chart series: assign in order, never cycle. Always paired with text labels. */
@@ -82,21 +102,21 @@
 }
 
 .dark {
-  --ground: #0e1917;
-  --surface: #16231f;
-  --soft: #1d2d29;
-  --ink: #e8f0ec;
-  --muted: #9dbdb4;
-  --line: #2a3b36;
-  --line-strong: #3c524b;
-  --accent: #cc4520; /* #e4572e + white is only 3.7:1, so the night fill steps down */
+  --ground: #0b1117;
+  --surface: #131b24;
+  --soft: #1a242f;
+  --ink: #e3e9f0;
+  --muted: #97a6b8;
+  --line: #222e3b;
+  --line-strong: #334456;
+  --accent: #b3461f; /* #e4572e + white is only 3.7:1, so the night fill steps down */
   --accent-ink: #ffffff;
-  --accent-text: #ff8a66;
-  --accent-tint: #3a211a;
-  --teal: #4fc3ae;
-  --teal-tint: #16312c;
-  --teal-ink: #07211c;
-  --board: #070e0d;
+  --accent-text: #f0987a;
+  --accent-tint: #33211b;
+  --teal: #7aa5c4;
+  --teal-tint: #16252f;
+  --teal-ink: #08121a;
+  --board: #070b10;
   --board-digit: #ffb400;
   --board-seam: #000000;
   --danger: #ff9a8f;
@@ -104,17 +124,28 @@
   --warn: #e0a93b;
   --warn-text: #e0a93b;
   --warn-tint: #3a2e0e;
-  --focus: #4fc3ae;
-  --shadow: 0 0 0 1px #2a3b36; /* hairline ring: shadows do not read on deep green */
+  --focus: #7aa5c4;
+  --shadow: 0 0 0 1px var(--line); /* hairline ring: shadows do not read on deep green */
   --shadow-float: 0 2px 10px rgb(0 0 0 / 0.5);
   --shadow-sheet: 0 -8px 28px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.6);
+  /* Gradient pair, its warm glint, page glows and category colours */
+  --g1: #13222f;
+  --g2: #2c5473;
+  --g3: #c9825f;
+  --glow1: rgb(122 165 196 / 0.09);
+  --glow2: rgb(201 130 95 / 0.05);
+  --c-food: #bf9a66;
+  --c-sight: #8f9ac4;
+  --c-stay: #6fa7a3;
+  --c-transport: #7aa0c2;
+  --c-flight: #8a9ad6;
 
-  --sea: #0a1412;
-  --land: #1a2b26;
-  --coast: #2f4a43;
-  --route: #ff7a52;
-  --map-land: #2f4a43;
+  --sea: color-mix(in srgb, var(--g2) 30%, var(--ground));
+  --land: color-mix(in srgb, var(--g2) 14%, var(--ground));
+  --coast: color-mix(in srgb, var(--g2) 60%, var(--ground));
+  --route: #f0987a;
+  --map-land: var(--line-strong);
 
   --chart-1: #4fc3ae;
   --chart-2: #e4572e;
@@ -174,6 +205,16 @@
   --color-hero: var(--hero);
   --color-hero-fg: var(--hero-fg);
   --color-ring: var(--ring);
+
+  /* Tailwind's radius steps, scaled by the account's roundness pick (lib/looks-style.ts). */
+  --radius-xs: calc(0.125rem * var(--rs, 1));
+  --radius-sm: calc(0.25rem * var(--rs, 1));
+  --radius-md: calc(0.375rem * var(--rs, 1));
+  --radius-lg: calc(0.5rem * var(--rs, 1));
+  --radius-xl: calc(0.75rem * var(--rs, 1));
+  --radius-2xl: calc(1rem * var(--rs, 1));
+  --radius-3xl: calc(1.5rem * var(--rs, 1));
+  --radius-4xl: calc(2rem * var(--rs, 1));
 
   --shadow-card: var(--shadow);
   --shadow-float: var(--shadow-float);
@@ -377,7 +418,7 @@
   width: 44px;
   height: 44px;
   max-width: 100%;
-  border-radius: 22px;
+  border-radius: calc(22px * var(--rs, 1));
   overflow: hidden;
   background: transparent;
   opacity: 0;
@@ -465,10 +506,10 @@
   transition: opacity 120ms, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 100ms;
 }
 .add-fan-items button:first-child {
-  border-radius: 20px 0 0 20px;
+  border-radius: calc(20px * var(--rs, 1)) 0 0 calc(20px * var(--rs, 1));
 }
 .add-fan-items button:last-child {
-  border-radius: 0 20px 20px 0;
+  border-radius: 0 calc(20px * var(--rs, 1)) calc(20px * var(--rs, 1)) 0;
 }
 .add-fan-items button svg {
   color: var(--muted);
@@ -598,5 +639,20 @@ button[data-card-open]:not(:disabled):active {
   }
   .press-card:has([data-card-open]:active) {
     transform: none;
+  }
+}
+
+/* Page ground and cards: soft colour glows and a faint wash instead of one flat tone. */
+@layer components {
+  body {
+    background-image: radial-gradient(900px 520px at 88% -8%, var(--glow1), transparent 62%), radial-gradient(760px 520px at -8% 108%, var(--glow2), transparent 62%);
+    background-attachment: fixed;
+  }
+  section.shadow-card,
+  .press-card {
+    background-image: linear-gradient(160deg, color-mix(in srgb, var(--teal) 7%, transparent), transparent 55%);
+  }
+  aside nav a[aria-current="page"] {
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--teal) 24%, transparent), color-mix(in srgb, var(--teal) 6%, transparent));
   }
 }

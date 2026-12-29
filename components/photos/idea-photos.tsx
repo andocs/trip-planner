@@ -46,7 +46,7 @@ export function IdeaPhotos({
     <section aria-label="Photos" className="space-y-3">
       {shown ? (
         <>
-          <div className="relative aspect-[2/1] overflow-hidden rounded-[18px] bg-surface-2">
+          <div className="relative aspect-[2/1] overflow-hidden rounded-[calc(18px*var(--rs,1))] bg-surface-2">
             <PhotoImg src={urlOf(shown)} alt={`Photo of ${idea.name}`} className="absolute inset-0 size-full" />
             {images.length > 1 && (
               <span className="absolute top-2.5 right-2.5 inline-flex min-h-7 items-center rounded-full bg-surface px-2.5 text-[13px] font-bold text-fg shadow-float">
@@ -123,7 +123,7 @@ export function IdeaPhotos({
                       onClick={() => setIndex(i)}
                       aria-label={`Show ${rowName(r, i)}`}
                       className={cn(
-                        "h-12 w-16 shrink-0 overflow-hidden rounded-[10px] bg-surface",
+                        "h-12 w-16 shrink-0 overflow-hidden rounded-[calc(10px*var(--rs,1))] bg-surface",
                         i === index && "ring-[2.5px] ring-teal",
                       )}
                     >

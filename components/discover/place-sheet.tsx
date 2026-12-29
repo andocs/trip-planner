@@ -56,7 +56,7 @@ export function PlaceSheet({
       }
     >
       <div className="space-y-3.5 pt-1">
-        <PhotoTile photo={photo} kind={kind} name={card.name} className="aspect-[2/1] w-full !rounded-[18px]" />
+        <PhotoTile photo={photo} kind={kind} name={card.name} className="aspect-[2/1] w-full !rounded-[calc(18px*var(--rs,1))]" />
         <p className="-mt-1.5 flex items-start gap-2 text-[13px] text-fg-muted">
           <Camera className="mt-0.5 size-4 shrink-0" strokeWidth={2.4} aria-hidden />
           <span>

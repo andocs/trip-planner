@@ -1,0 +1,346 @@
+/* places: styles for its look options (components/looks/places/). Colours come from the tokens in globals.css.
+   The --g* and --c-* tokens are used when the palette defines them, with fallbacks from today's tokens. */
+
+/* Header: Gradient Banner */
+.pl-banner {
+  background: linear-gradient(
+    135deg,
+    var(--g1, var(--board)),
+    var(--g2, color-mix(in srgb, var(--teal) 45%, var(--board))) 75%,
+    color-mix(in srgb, var(--g3, var(--accent)) 45%, var(--g2, color-mix(in srgb, var(--teal) 45%, var(--board))))
+  );
+  color: var(--hero-fg);
+}
+.pl-banner-sub {
+  color: color-mix(in srgb, var(--hero-fg) 85%, transparent);
+}
+
+/* Filters: Count Chips */
+.pl-status-tabs {
+  gap: 22px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.pl-status-tabs button,
+.pl-status-tabs button[data-state="on"],
+.dark .pl-status-tabs button[data-state="on"] {
+  flex: none;
+  padding-inline: 2px;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+.pl-status-tabs button[data-state="on"],
+.dark .pl-status-tabs button[data-state="on"] {
+  border-bottom-color: var(--teal);
+  color: var(--ink);
+}
+.pl-chip {
+  --c: var(--teal);
+  background: color-mix(in srgb, var(--c) 12%, var(--surface));
+  color: var(--ink);
+  transition:
+    transform 0.2s,
+    background-color 0.2s;
+}
+.pl-chip[data-lcat="food"] {
+  --c: var(--c-food, var(--chart-4));
+}
+.pl-chip[data-lcat="stay"] {
+  --c: var(--c-stay, var(--chart-1));
+}
+.pl-chip[data-lcat="sight"] {
+  --c: var(--c-sight, var(--chart-5));
+}
+.pl-chip:hover {
+  transform: translateY(-2px);
+}
+.pl-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--c) 34%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+.pl-chip-count {
+  background: color-mix(in srgb, var(--c) 30%, transparent);
+}
+
+/* Card: Polaroid */
+.pl-pol {
+  --paper: color-mix(in srgb, var(--frame, var(--accent-tint)) 12%, white);
+  background: var(--paper, white);
+  color: var(--board);
+  box-shadow: 0 18px 26px -18px black;
+  transform: rotate(-1.2deg);
+  transition: transform 0.3s;
+}
+.dark .pl-pol {
+  /* The night accent tint is dark: the paper stays light in both themes. */
+  --paper: color-mix(in srgb, var(--frame, var(--warn)) 10%, white);
+}
+article:nth-of-type(even) .pl-pol {
+  transform: rotate(1.4deg);
+}
+article:hover .pl-pol {
+  transform: rotate(0);
+}
+.pl-pol-muted {
+  color: color-mix(in srgb, var(--board) 72%, white);
+}
+.pl-pol-photo {
+  --c: var(--c-sight, var(--chart-5));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 52%, var(--paper)), color-mix(in srgb, var(--c) 16%, var(--paper)));
+  color: color-mix(in srgb, var(--c) 70%, var(--board));
+}
+.pl-pol-photo[data-lcat="food"] {
+  --c: var(--c-food, var(--chart-4));
+}
+.pl-pol-photo[data-lcat="stay"] {
+  --c: var(--c-stay, var(--chart-1));
+}
+.pl-tape {
+  background: rgb(255 255 255 / 0.45);
+  transform: translateX(-50%) rotate(-3deg);
+  backdrop-filter: blur(2px);
+}
+
+/* Header: Sticky. Filters: Sticky Toolbar (below the sticky header when both are picked). */
+.pl-head-sticky,
+.pl-filters-sticky {
+  position: sticky;
+  top: 0;
+  margin-inline: -6px;
+  padding: 10px 6px;
+  background: color-mix(in srgb, var(--ground) 85%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 26px -22px black;
+}
+.pl-head-sticky {
+  z-index: 40;
+}
+.pl-filters-sticky {
+  z-index: 35;
+}
+:root:has(.pl-head-sticky) .pl-filters-sticky {
+  top: 64px;
+}
+
+/* Filters: Single Toolbar, Side Panel (dot chips) */
+.pl-dotchip {
+  color: var(--muted);
+}
+.pl-dotchip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  color: var(--ink);
+}
+[data-lcat] {
+  --c: var(--c-sight, var(--chart-5));
+}
+[data-lcat="all"] {
+  --c: var(--teal);
+}
+[data-lcat="food"] {
+  --c: var(--c-food, var(--chart-4));
+}
+[data-lcat="stay"] {
+  --c: var(--c-stay, var(--chart-1));
+}
+.pl-dot,
+.pl-dotchip .pl-dot,
+.pl-group-dot {
+  background: var(--c, var(--teal));
+}
+@media (min-width: 1024px) {
+  .pl-side {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 14px 24px;
+  }
+  .pl-side > .pl-side-panel {
+    position: sticky;
+    top: 12px;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .pl-side > .pl-side-note,
+  .pl-side > .pl-side-main {
+    grid-column: 2;
+  }
+}
+@media (max-width: 1023px) {
+  .pl-side > * + * {
+    margin-top: 14px;
+  }
+}
+
+/* Layouts */
+.pl-grid-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 1024px) {
+  .pl-grid-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .pl-grid-twoup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pl-grid-fourup,
+  .pl-grid-mosaic {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .pl-grid-mosaic {
+    grid-auto-flow: dense;
+  }
+  .pl-grid-mosaic > article:first-of-type {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
+/* Cards: Postcard, Stamp, Poster, Luggage Tag. The paper stays light in both themes. */
+.pl-paper {
+  --paper: color-mix(in srgb, var(--frame, var(--accent-tint)) 14%, white);
+  background: var(--paper);
+  color: var(--board);
+  box-shadow: 0 18px 26px -18px black;
+}
+.pl-face-photo {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 52%, var(--paper, white)), color-mix(in srgb, var(--c) 16%, var(--paper, white)));
+  color: color-mix(in srgb, var(--c) 70%, var(--board));
+}
+.pl-postage {
+  background: radial-gradient(circle 3px at center, transparent 98%, var(--paper)) 0 0 / 9px 9px;
+  transform: rotate(4deg);
+}
+.pl-postage-in {
+  background: color-mix(in srgb, var(--c) 38%, white);
+}
+.pl-postmark {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--board) 55%, transparent);
+  color: color-mix(in srgb, var(--board) 80%, transparent);
+  overflow: hidden;
+  transform: rotate(-14deg);
+}
+.pl-ruled {
+  line-height: 22px;
+  color: color-mix(in srgb, var(--board) 80%, white);
+  background: repeating-linear-gradient(transparent 0 21px, color-mix(in srgb, var(--board) 16%, transparent) 21px 22px);
+  min-height: 44px;
+}
+.pl-perf {
+  background: radial-gradient(circle 3.4px at center, transparent 98%, var(--paper)) 0 0 / 11px 11px;
+  box-shadow: none;
+  filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.35));
+}
+.pl-perf-in {
+  background: var(--paper);
+}
+.pl-pill {
+  background: var(--board);
+  color: var(--paper);
+}
+.pl-poster {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--c) 70%, var(--g1, var(--board))), color-mix(in srgb, var(--c) 25%, var(--g1, var(--board))));
+  color: white;
+}
+.pl-poster-icon {
+  color: rgb(255 255 255 / 0.3);
+}
+.pl-poster-shade {
+  background: linear-gradient(180deg, transparent 45%, rgb(5 10 15 / 0.85));
+}
+.pl-poster-img > span:last-child {
+  z-index: 2;
+}
+.pl-poster-chip {
+  background: rgb(7 12 16 / 0.6);
+  backdrop-filter: blur(6px);
+}
+.pl-tag {
+  background: var(--surface);
+  border-radius: 6px 0 18px 18px;
+  clip-path: polygon(0 0, 82% 0, 100% 48px, 100% 100%, 0 100%);
+}
+.pl-tag-top {
+  background: color-mix(in srgb, var(--c) 26%, var(--surface));
+}
+.pl-tag-hole {
+  z-index: 2;
+  background: var(--ground);
+}
+
+/* Actions: Icon Bar tooltips */
+.pl-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+.pl-tip:hover::after,
+.pl-tip:focus-visible::after {
+  opacity: 1;
+}
+
+/* Actions: Thumb Toggle (the thumb sits on the card's top corner) */
+article:has(.pl-acts-thumb),
+article:has(.pl-acts-hover) {
+  position: relative;
+}
+
+/* Actions: Hover Reveal. Touch screens have no hover, so the buttons stay in the card there. */
+@media (hover: hover) {
+  .pl-acts-hover {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    z-index: 5;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 16px 30px -14px black;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px);
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.25s;
+  }
+  article:hover .pl-acts-hover,
+  article:focus-within .pl-acts-hover,
+  .pl-acts-hover:has([data-state="open"]),
+  .pl-acts-hover[data-show] {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-acts-hover,
+  .pl-tip::after {
+    transition: none;
+  }
+  .pl-chip,
+  .pl-pol {
+    transition: none;
+  }
+  .pl-chip:hover {
+    transform: none;
+  }
+}

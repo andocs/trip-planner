@@ -71,7 +71,7 @@ const status = (v: string | null | undefined) => (v && (STATUSES as readonly str
 const date = (v: string | null | undefined) => (v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 const time = (v: string | null | undefined) => (v && /^\d{1,2}:\d{2}/.test(v) ? v : null);
 
-type ChildTable = Exclude<keyof Database["public"]["Tables"], "trips" | "trip_members">;
+type ChildTable = Exclude<keyof Database["public"]["Tables"], "trips" | "trip_members" | "user_looks">;
 type Ins<T extends ChildTable> = Omit<TablesInsert<T>, "trip_id"> & { id: string };
 
 export type SeedPlan = {
