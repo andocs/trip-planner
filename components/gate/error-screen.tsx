@@ -34,7 +34,7 @@ export function PageError({ onRetry }: { onRetry: () => void }) {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Something went wrong</h1>
       <Card role="alert" className="grid max-w-130 gap-3">
-        <span className="grid size-11 place-items-center rounded-[14px] bg-danger-tint text-danger" aria-hidden>
+        <span className="grid size-11 place-items-center rounded-[calc(14px*var(--rs,1))] bg-danger-tint text-danger" aria-hidden>
           <TriangleAlert className="size-5.5" strokeWidth={2.4} />
         </span>
         <p className="text-fg-muted">

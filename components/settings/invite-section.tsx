@@ -3,6 +3,8 @@
 import { Copy, RefreshCw, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import dynamic from "next/dynamic";
+import { useLook } from "@/components/look";
 import { useTrip } from "@/components/trip-gate";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -22,7 +24,12 @@ export function inviteLink(origin: string, token: string) {
   return `${origin}/join/${token}`;
 }
 
+const InviteView = dynamic(() => import("@/components/looks/settings/invite-views").then((m) => m.InviteView), {
+  loading: () => null,
+});
+
 export function InviteSection() {
+  const kind = useLook("settings").invite;
   const trip = useTrip();
   const regenerate = useRegenerateLink();
   const [confirming, setConfirming] = useState(false);
@@ -48,6 +55,35 @@ export function InviteSection() {
       // user cancelled the share sheet
     }
   }
+
+  const confirm = confirming && (
+    <ConfirmSheet
+      title="Create a new invite link?"
+      description="The current link stops working and everyone who joined with it loses access until you send them the new link."
+      confirmLabel="Create new link"
+      onClose={() => setConfirming(false)}
+      onConfirm={() => {
+        setConfirming(false);
+        regenerate.mutate(trip.id);
+      }}
+    />
+  );
+
+  if (kind === "field" || kind === "share" || kind === "pass" || kind === "row")
+    return (
+      <>
+        <InviteView
+          kind={kind}
+          link={link}
+          tripName={trip.name}
+          pending={regenerate.isPending}
+          onCopy={copy}
+          onShare={canShare ? share : undefined}
+          onNewLink={() => setConfirming(true)}
+        />
+        {confirm}
+      </>
+    );
 
   return (
     <Card>
@@ -78,18 +114,7 @@ export function InviteSection() {
           <RefreshCw className="size-4" aria-hidden />
           New link
         </Button>
-        {confirming && (
-          <ConfirmSheet
-            title="Create a new invite link?"
-            description="The current link stops working and everyone who joined with it loses access until you send them the new link."
-            confirmLabel="Create new link"
-            onClose={() => setConfirming(false)}
-            onConfirm={() => {
-              setConfirming(false);
-              regenerate.mutate(trip.id);
-            }}
-          />
-        )}
+        {confirm}
       </div>
     </Card>
   );

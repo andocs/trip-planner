@@ -10,7 +10,7 @@ export function ViewOnlyBanner() {
   return (
     <div
       role="status"
-      className="mb-3 flex items-center gap-2.5 rounded-[14px] bg-teal-tint px-3.5 py-2.5 text-sm font-bold text-teal"
+      className="mb-3 flex items-center gap-2.5 rounded-[calc(14px*var(--rs,1))] bg-teal-tint px-3.5 py-2.5 text-sm font-bold text-teal"
     >
       <Eye className="size-[18px] shrink-0" aria-hidden />
       <span>

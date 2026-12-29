@@ -192,7 +192,7 @@ export function StepWhen({ d, set, go, saving }: StepProps) {
       )}
       <RangeCalendar start={d.start} end={d.end} onPick={(iso) => set(pickRange(d.start, d.end, iso))} />
       {hint && (
-        <p role="note" className="mt-2 flex gap-2.5 rounded-[14px] bg-surface-2 p-3 text-sm text-fg-muted">
+        <p role="note" className="mt-2 flex gap-2.5 rounded-[calc(14px*var(--rs,1))] bg-surface-2 p-3 text-sm text-fg-muted">
           <Info className="mt-0.5 size-[18px] shrink-0" aria-hidden />
           <span>{hint}</span>
         </p>
@@ -293,7 +293,7 @@ export function StepWho({ d, set, go, saving, trip }: StepProps & { trip: Trip }
         <div className="font-mono text-xs font-bold tracking-[0.12em] text-fg-muted uppercase">
           Invite link · view only
         </div>
-        <div className="mt-2 flex items-center gap-2 rounded-[14px] p-1.5 pl-3.5 ring-2 ring-line-strong">
+        <div className="mt-2 flex items-center gap-2 rounded-[calc(14px*var(--rs,1))] p-1.5 pl-3.5 ring-2 ring-line-strong">
           <code className="min-w-0 flex-1 truncate font-mono text-[13px]">{link || "…"}</code>
           <Button variant="secondary" size="sm" onClick={copy}>
             <Copy className="size-[18px]" aria-hidden />
@@ -456,7 +456,7 @@ export function StepMoney({ d, set, go, saving }: StepProps) {
         </div>
       )}
       {preview && (
-        <p role="status" className="mt-3 flex items-center gap-2.5 rounded-[14px] bg-teal-tint p-3 font-bold text-teal">
+        <p role="status" className="mt-3 flex items-center gap-2.5 rounded-[calc(14px*var(--rs,1))] bg-teal-tint p-3 font-bold text-teal">
           <ArrowRightLeft className="size-5 shrink-0" aria-hidden />
           {preview}
         </p>

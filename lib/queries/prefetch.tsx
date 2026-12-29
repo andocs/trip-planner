@@ -5,12 +5,16 @@ import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { LookProvider } from "@/components/look";
 import { TripGate } from "@/components/trip-gate";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { screenPath, tripIdFromPath } from "@/lib/trip-path";
 import { fetchBootstrap, type Bootstrap } from "./bootstrap";
 import { qk } from "./keys";
+import { fetchArrange } from "./arrange-fetch";
+import { fetchLook } from "./look-fetch";
+import type { SavedLook } from "@/lib/looks";
 import type { ChildTable } from "./table";
 
 /** The tables each screen reads on first render. */
@@ -54,7 +58,7 @@ export function screenTables(pathname: string | null): ChildTable[] {
  * getClaims(): the RPC itself runs under the caller's JWT, so Postgres/PostgREST validates it (a bad
  * token is a 401, and we simply fall back to the client fetch). proxy.ts already refreshed the cookie.
  */
-async function prefetch(pathname: string | null): Promise<{ state: ReturnType<typeof dehydrate>; boot: Bootstrap } | null> {
+async function prefetch(pathname: string | null): Promise<{ state: ReturnType<typeof dehydrate>; boot: Bootstrap; look: SavedLook } | null> {
   if (!isSupabaseConfigured()) return null;
   try {
     // TanStack's dehydrate() reads Date.now(), which Cache Components forbids while prerendering.
@@ -66,6 +70,9 @@ async function prefetch(pathname: string | null): Promise<{ state: ReturnType<ty
     if (!b) return null;
 
     const qc = new QueryClient();
+    // Its own try: a missing look (before migration 37, say) must never cost the whole prefetch.
+    const lookRead = fetchLook(supabase, b.user.id).catch(() => null);
+    const arrangeRead = fetchArrange(supabase, b.user.id).catch(() => null);
     qc.setQueryData(qk.user, b.user);
     qc.setQueryData(qk.openTrip(requested), b.trip);
     if (!b.user.isAnonymous) qc.setQueryData(qk.admin, b.isAdmin);
@@ -80,7 +87,11 @@ async function prefetch(pathname: string | null): Promise<{ state: ReturnType<ty
         }),
       );
     }
-    return { state: dehydrate(qc), boot: b };
+    const arrange = await arrangeRead;
+    if (arrange) qc.setQueryData(qk.arrange(b.user.id), arrange);
+    const look = await lookRead;
+    if (look) qc.setQueryData(qk.look(b.user.id), look);
+    return { state: dehydrate(qc), boot: b, look: look ?? {} };
   } catch {
     return null;
   }
@@ -95,13 +106,20 @@ export async function PrefetchedTripGate({ children }: { children: ReactNode }) 
   // Set by proxy.ts from the real request path (any client-sent value is overwritten there).
   const pathname = (await headers()).get("x-pathname");
   const result = await prefetch(pathname);
-  if (!result) return <TripGate>{children}</TripGate>;
+  if (!result)
+    return (
+      <LookProvider>
+        <TripGate>{children}</TripGate>
+      </LookProvider>
+    );
   return (
     <HydrationBoundary state={result.state}>
       {/* `boot` is the server's own answer, so the first client render can match the server HTML exactly. */}
-      <TripGate prefetched boot={result.boot}>
-        {children}
-      </TripGate>
+      <LookProvider initial={result.look}>
+        <TripGate prefetched boot={result.boot}>
+          {children}
+        </TripGate>
+      </LookProvider>
     </HydrationBoundary>
   );
 }

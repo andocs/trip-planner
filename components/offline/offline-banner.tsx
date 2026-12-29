@@ -42,7 +42,7 @@ export function OfflineBanner() {
   if (online) return null;
   const when = syncedLabel(readSynced());
   return (
-    <div role="status" className="mb-3 flex items-start gap-2.5 rounded-[14px] bg-surface-2 px-3.5 py-2.5 text-sm font-bold text-fg">
+    <div role="status" className="mb-3 flex items-start gap-2.5 rounded-[calc(14px*var(--rs,1))] bg-surface-2 px-3.5 py-2.5 text-sm font-bold text-fg">
       <WifiOff className="mt-0.5 size-[18px] shrink-0" aria-hidden />
       <span>
         You&apos;re offline{" "}

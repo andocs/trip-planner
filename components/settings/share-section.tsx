@@ -3,6 +3,8 @@
 import { Copy, Eye, Link2Off, RefreshCw, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import dynamic from "next/dynamic";
+import { useLook } from "@/components/look";
 import { useTrip } from "@/components/trip-gate";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -18,8 +20,13 @@ const useOrigin = () =>
     () => "",
   );
 
+const ShareView = dynamic(() => import("@/components/looks/settings/share-views").then((m) => m.ShareView), {
+  loading: () => null,
+});
+
 /** Owner only. A link that shows the plan (itinerary, flights, stays) to people with no account. See migration 30. */
 export function ShareSection() {
+  const kind = useLook("settings").viewonly;
   const trip = useTrip();
   const token = useShareToken(trip.id, true);
   const create = useCreateShare(trip.id);
@@ -45,6 +52,43 @@ export function ShareSection() {
       // user cancelled the share sheet
     }
   }
+
+  const confirmSheet = confirm && (
+    <ConfirmSheet
+      title={confirm === "replace" ? "Create a new view-only link?" : "Stop sharing?"}
+      description={
+        confirm === "replace"
+          ? "The current link stops working. Send the new one to anyone who should still see the plan."
+          : "The link stops working at once. You can create a new one later."
+      }
+      confirmLabel={confirm === "replace" ? "Create new link" : "Stop sharing"}
+      onClose={() => setConfirm(null)}
+      onConfirm={() => {
+        if (confirm === "replace") create.mutate();
+        else stop.mutate();
+        setConfirm(null);
+      }}
+    />
+  );
+
+  if (kind === "switch" || kind === "lists" || kind === "row")
+    return (
+      <>
+        <ShareView
+          kind={kind}
+          link={link}
+          state={token.isPending ? "checking" : token.isError ? "failed" : token.data ? "on" : "off"}
+          creating={create.isPending}
+          stopping={stop.isPending}
+          onCreate={() => create.mutate()}
+          onCopy={copy}
+          onShare={canShare ? share : undefined}
+          onReplace={() => setConfirm("replace")}
+          onStop={() => setConfirm("stop")}
+        />
+        {confirmSheet}
+      </>
+    );
 
   return (
     <Card>
@@ -93,23 +137,7 @@ export function ShareSection() {
           </div>
         </>
       )}
-      {confirm && (
-        <ConfirmSheet
-          title={confirm === "replace" ? "Create a new view-only link?" : "Stop sharing?"}
-          description={
-            confirm === "replace"
-              ? "The current link stops working. Send the new one to anyone who should still see the plan."
-              : "The link stops working at once. You can create a new one later."
-          }
-          confirmLabel={confirm === "replace" ? "Create new link" : "Stop sharing"}
-          onClose={() => setConfirm(null)}
-          onConfirm={() => {
-            if (confirm === "replace") create.mutate();
-            else stop.mutate();
-            setConfirm(null);
-          }}
-        />
-      )}
+      {confirmSheet}
     </Card>
   );
 }

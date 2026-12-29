@@ -167,7 +167,7 @@ export function Discover() {
           {showList && (
             <div className="space-y-3">
               {q.isPending ? (
-                [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44 rounded-[20px]" />)
+                [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44 rounded-[calc(20px*var(--rs,1))]" />)
               ) : places.length === 0 ? (
                 <Card className="px-5 py-8 text-center text-fg-muted">
                   Nothing found here. Try another type or city.
@@ -201,7 +201,7 @@ export function Discover() {
           {showMap && (
             <div
               className={cn(
-                "relative h-[34rem] overflow-hidden rounded-[20px] bg-[var(--sea)] shadow-card",
+                "relative h-[34rem] overflow-hidden rounded-[calc(20px*var(--rs,1))] bg-[var(--sea)] shadow-card",
                 wide && "sticky top-4 h-[42rem] self-start",
               )}
             >

@@ -1,5 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { useLook } from "@/components/look";
+import { ShareList } from "@/components/looks/spend/share-list";
 import { EditOnly, useCanEdit, useTrip } from "@/components/trip-gate";
 import { CategorySheet, MAX_CATEGORIES } from "@/components/settings/categories-section";
 import { Button } from "@/components/ui/button";
@@ -12,9 +15,19 @@ import type { Row } from "@/lib/queries/table";
 import { nextSort, useSheet } from "@/lib/use-sheet";
 import { cn } from "@/lib/utils";
 
+const BudgetVariant = dynamic(() =>
+  import("@/components/looks/spend/budget-variants").then((m) => m.BudgetVariant),
+);
+const CategoryVariant = dynamic(() =>
+  import("@/components/looks/spend/category-variants").then((m) => m.CategoryVariant),
+);
+
 export function BudgetTiles({ budget }: { budget: Budget }) {
   const trip = useTrip();
   const cur = trip.home_currency;
+  const look = useLook("spend").budget;
+  if (look === "ring" || look === "stack" || look === "big" || look === "board" || look === "dials")
+    return <BudgetVariant variant={look} budget={budget} />;
   return (
     <Card className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 [&>*]:min-w-0">
@@ -80,6 +93,9 @@ export function CategorySummary({ budget }: { budget: Budget }) {
   const canEdit = useCanEdit();
   const sheet = useSheet<Row<"categories">>();
   const cur = trip.home_currency;
+  const look = useLook("spend").categories;
+  const share = look === "share";
+  const variant = look === "rings" || look === "tiles" || look === "table" || look === "compact" ? look : null;
 
   return (
     <Card>
@@ -93,6 +109,11 @@ export function CategorySummary({ budget }: { budget: Budget }) {
           </EditOnly>
         )}
       </div>
+      {share ? (
+        <ShareList budget={budget} onEdit={sheet.openEdit} />
+      ) : variant ? (
+        <CategoryVariant variant={variant} budget={budget} onEdit={sheet.openEdit} />
+      ) : (
       <ul className="mt-2 space-y-1">
         {budget.lines.map((l) => {
           const over = l.left !== null && l.left < 0;
@@ -139,6 +160,7 @@ export function CategorySummary({ budget }: { budget: Budget }) {
           );
         })}
       </ul>
+      )}
       {sheet.mounted && <CategorySheet sheet={sheet} sort={nextSort(budget.categories)} />}
     </Card>
   );

@@ -3,19 +3,53 @@
 import { EmptyText } from "@/components/view-only-banner";
 import { BellRing, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { ReminderList } from "@/components/pack/reminder-list";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SwipeRow } from "@/components/ui/swipe-row";
 import { newId, useDeleteRow, useInsertRow, useRows, type Row } from "@/lib/queries/table";
 import { useSheet } from "@/lib/use-sheet";
 import dynamic from "next/dynamic";
+import { useLook } from "@/components/look";
 
 /** Form sheets load on first open, keeping zod / react-hook-form / vaul out of the page's initial JS. */
 const ReminderSheet = dynamic(() => import("./reminder-sheet").then((m) => m.ReminderSheet), { ssr: false });
 
+const Composer = dynamic(() => import("@/components/looks/pack/composer").then((m) => m.Composer));
+
 type Reminder = Row<"reminders">;
+
+/** The quick-add form, in whichever look is picked. */
+export function ReminderComposer({
+  draft,
+  onDraft,
+  onSubmit,
+  onAdd,
+}: {
+  draft: string;
+  onDraft: (v: string) => void;
+  onSubmit: (e: FormEvent) => void;
+  onAdd: (text: string) => void;
+}) {
+  const variant = useLook("pack").composer;
+  if (variant !== "current")
+    return <Composer variant={variant} draft={draft} onDraft={onDraft} onSubmit={onSubmit} onAdd={onAdd} />;
+  return (
+    <form onSubmit={onSubmit} className="flex gap-2">
+      <Input
+        value={draft}
+        onChange={(e) => onDraft(e.target.value)}
+        placeholder="Add a reminder…"
+        aria-label="New reminder"
+        maxLength={500}
+      />
+      <Button type="submit" size="icon" aria-label="Add reminder" disabled={!draft.trim()}>
+        <Plus className="size-5" aria-hidden />
+      </Button>
+    </form>
+  );
+}
 
 export function Reminders() {
   const { data: reminders = [], isPending } = useRows("reminders");
@@ -24,29 +58,20 @@ export function Reminders() {
   const sheet = useSheet<Reminder>();
   const [draft, setDraft] = useState("");
 
+  const add = (text: string) => insert.mutate([{ id: newId(), text: text.slice(0, 500) }]);
+
   // Quick add straight from the list: type and press enter.
   function quickAdd(e: FormEvent) {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    insert.mutate([{ id: newId(), text: text.slice(0, 500) }]);
+    add(text);
     setDraft("");
   }
 
   return (
     <div className="space-y-3">
-      <form onSubmit={quickAdd} className="flex gap-2">
-        <Input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Add a reminder…"
-          aria-label="New reminder"
-          maxLength={500}
-        />
-        <Button type="submit" size="icon" aria-label="Add reminder" disabled={!draft.trim()}>
-          <Plus className="size-5" aria-hidden />
-        </Button>
-      </form>
+      <ReminderComposer draft={draft} onDraft={setDraft} onSubmit={quickAdd} onAdd={add} />
       {isPending ? (
         <Skeleton className="h-32" />
       ) : reminders.length === 0 ? (
@@ -57,21 +82,7 @@ export function Reminders() {
           </p>
         </Card>
       ) : (
-        <Card className="p-2">
-          <ul className="divide-y divide-border">
-            {reminders.map((r) => (
-              <SwipeRow
-                key={r.id}
-                label={`${r.text}. Edit`}
-                onOpen={() => sheet.openEdit(r)}
-                onSwipeDelete={() => remove(r, "the reminder")}
-              >
-                <BellRing className="size-4 shrink-0 text-gold" aria-hidden />
-                <span className="min-w-0 flex-1 text-sm">{r.text}</span>
-              </SwipeRow>
-            ))}
-          </ul>
-        </Card>
+        <ReminderList reminders={reminders} onOpen={sheet.openEdit} onRemove={(r) => remove(r, "the reminder")} />
       )}
       {sheet.mounted && <ReminderSheet sheet={sheet} />}
     </div>

@@ -6,58 +6,45 @@
 trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google Maps trip planning app (scratch-first: drafts/voting, itinerary with map, flights as boarding passes, stays as booked hotel ideas, spend with splits and payment details, offline read-only mode, read-only share link, weather, ICS/JSON backups). Full handover is in CLAUDE.md. Current work: multiple trips per person (issue #43).
 
 ## 2. Current phase & active slice
-- **Phase:** 3 Revisions (adopted; build phase complete, all work merged to main)
-- **Active slice / milestone:** none; everything from the 2026-12-15/16 audit is merged (PR #53 9874120, #54 ae55b01, #55 e5ac61d). All rev/* branches are deleted (local and origin)
-- **Gate:** none
-- **Next action:** ask the user: field-border token mockup (Night 1.93:1, Light 1.53:1), small phone targets/text and the duplicate Flights heading, long text and photos in Night, a real phone, and whether to add npm run check:real-build to CI (it caught the phone Home hydration error); check Night first; no agents. Uncommitted: tsconfig.json got Next.js auto-added .next-snap include paths (not mine, left alone)
+
+- **Phase:** 3 Revisions: UI overhaul
+- **Active slice / milestone:** ui-1, ui-2, ui-3, ui-5 to ui-8 built
+- **Gate:** Your review of the UI overhaul (ui-1 to ui-17), all uncommitted
+- **Next action:** Commit the work, review the looks, apply migration 37, then deploy
 - **User to-do now:** (1) look at the rev-3 screens (Spend Planned/Paid, place tick and dishes, flight groups) and the presence avatars with two accounts in a browser; (2) optionally run `npx supabase start`, then `npm run check:rls` and `npm run check:real-build` locally; (3) decide whether to look at the 2 npm audit findings
 - **Working tree:** expense fix on fix/expense-row-click (components/spend/expense-log.tsx, e2e/planned-budget.spec.ts); branch fix/presence-rls-check still exists (PR #50 merged)
 
 ## 3. Execution log
-<!-- newest last: - YYYY-MM-DD HH:MM | phase/slice | what happened or was decided | sha -->
-- 2026-11-19 to 2026-12-06 | Phase 1 to rev-4 build | Merged summary of 15 earlier entries: project adopted (phase 3); #43 slices 2 to 6 built and merged (PR #44, #45; migrations 23 to 34 applied to production); rev-1 sun icon (PR #46) and rev-2 theme colour (PR #47) merged; rev-3 answers and approved plan; rev-3a planned expenses (migration 35, applied by user) and rev-3b entrance fees and food built; rev-3c flight groups built, rev-3 merged (PR #48); rev-4 presence mockup approved (members-only channel) and built | 426d29b, db9aabf, 19e6ee1, 3ebd4fb, 99fac5b, e5365f9, df518b3, c1d48a4, 6d58dd2
-- 2026-12-06 --:-- | rev-4 | Gate: rev-4 built, waiting for user review; user to apply migration 36 first. Ledger row not recorded: the script had no 'rev-4' mark and printed all-time totals | -
-- 2026-12-06 --:-- | rev-4 | User confirmed migration 36 applied to production | -
-- 2026-12-06 --:-- | rev-4 | PR #49 (rev/4-presence) merged to main; rev-4 complete (fast-forward from 6d58dd2) | 53ee806 (branch commit 9567c6e)
-- 2026-12-06 --:-- | rev-4 | CI job "Database access rules (local Supabase)" failed on PR #49 (run 47657770424). haiku-git merged anyway because that job is non-blocking per CLAUDE.md; the user was not asked. Cause: the presence live check in scripts/rls-check.ts ran after the invite link was replaced (which removes the viewer); the database function is fine. Earlier runs (#44 to #48) passed | -
-- 2026-12-06 --:-- | rev-4 fix | Fix: presence block moved before regenerate_invite in scripts/rls-check.ts on branch fix/presence-rls-check; PR pending; CI must pass before merge; local check:rls not run (Docker off) | -
-- 2026-12-06 --:-- | process | Rule from now on: haiku-git must not merge a PR when any CI job failed; report it to the user first | -
-- 2026-12-07 --:-- | rev-4 fix | PR #50 CI: "Database access rules (local Supabase)" now passes (confirms the check-order fix); "Browser tests (fake Supabase)" failed on e2e/multi-trip.spec.ts:85 | c228ddc
-- 2026-12-07 --:-- | rev-4 fix | Bisect (repeat-each=10, workers=1, 90 runs each): 6d58dd2 2 failed, df518b3 1 failed, current 3 failed. The test was flaky before rev-3/rev-4 (not a regression). Likely cause: leaving the page while TripShell's effect re-writes the tp-last-trip cookie, which can land after ?latest clears it | -
-- 2026-12-07 --:-- | rev-4 fix | Fix (test-only, added to PR #50): e2e/multi-trip.spec.ts waits for the trip to finish opening before leaving the page; 20/20 serial passes afterwards | -
-- 2026-12-07 --:-- | rev-4 fix | Other flakes seen once each, not reproducible in 15 serial repeats: e2e/itinerary.spec.ts 'Add after Lake walk', e2e/links-photos-map.spec.ts:388 'a day may end on a commute' (both on Backlog as watch items) | -
-- 2026-12-07 --:-- | process | Incident: a Runner bisect using git worktrees with a node_modules junction deleted files in the real node_modules (@dnd-kit, @floating-ui, @hookform); repaired with `npm ci` (lockfile unchanged, git clean). Rule: never use junctions or worktrees sharing node_modules, never Remove-Item under node_modules; bisect by checking out commits in the main tree | -
-- 2026-12-07 --:-- | rev-4 fix | `npm ci` reported 2 npm audit vulnerabilities (1 high, 1 critical); not investigated (on Backlog) | -
-- 2026-12-06 --:-- | rev-4 fix | PR #50 merged to main on the user's request (all 6 CI jobs green on 3520dbe); rev-4 presence fix complete | 0b52849
-- 2026-12-07 --:-- | expense row click | User could not edit expenses on desktop: only the description text opened Edit expense. Fix in components/spend/expense-log.tsx: the desktop table row opens the edit sheet for editors (clicks on buttons/links in the row are ignored); description stays the keyboard button; hover highlight and pointer cursor for editors only; viewers unchanged | -
-- 2026-12-07 --:-- | expense row click | Two e2e tests in e2e/planned-budget.spec.ts (owner opens the sheet, viewer does not). Checks: lint clean, unit 522 pass, Playwright 175 pass / 8 skipped; tsc exit code not captured (the Playwright build type-checks) | -
-- 2026-12-07 --:-- | expense row click | Branch fix/expense-row-click: PR to be opened; merge only if all CI jobs are green | -
-- 2026-12-07 --:-- | process | Branch fix/presence-rls-check still exists after PR #50 (merged, not deleted) | -
-- 2026-12-15 --:-- | expense row click | PR #51 merged to main (fix/expense-row-click) | ff5458f
-- 2026-12-15 --:-- | rev-5 + rev-T | Built on rev/5-data-safety (uncommitted): lib/atomic.ts (runAll/ok, 6 tests) used by useMoveItems (reorder undoes finished writes if one fails), useMakeCover; useConfirmIdea is ONE write (decision + booking) and the toast shows only on success; photo removal in idea-photos has the 6 s Undo (useRemovePhotoWithUndo, file removed after the window; useDeleteRow got an optional after step); useRemovePhoto (sheet discard) no longer fails after the row is gone; Remove access asks first (ConfirmSheet). useSavePlace left as is (already keeps the draft and warns on partial failure). Vote removal left (re-vote is one tap). Test speed: vitest isolate:false (9.7s to 5.0s), E2E_SKIP_BUILD=1. Checks: tsc 0, eslint 0, unit 528 pass, Playwright 174 pass + fixed access test + new photo Undo test pass | -
-- 2026-12-15 --:-- | rev-6 | Batch B: mockups design/mockups/batchb-{loading,error}--{light,night}-{desktop,mobile}.html approved after one fix (Try again was unfilled; now primary). Built: app/(app)/loading.tsx (one file, the existing PageSkeleton, covers every screen incl. /t/<id>), app/(app)/error.tsx + PageError in components/gate/error-screen.tsx (crash keeps sidebar and tabs; app/error.tsx stays for crashes outside the shell). Finding: every page already had a Suspense + PageSkeleton fallback, so loading.tsx adds little; user chose to keep it. Verified with a temporary crashing page (screenshot checked, then deleted): heading, message, nav stay, Back to the trip works. No permanent e2e for the error page (needs a crashing screen). Checks: tsc 0, eslint 0, unit 528, Playwright 176 pass / 8 skipped | -
-- 2026-12-15 --:-- | rev-7 | Batch C: user approved the list (all). All 25 uses of text-[10px]/[11px] in 14 files are now text-xs (12px). Touch: Spend Copy details button 36 to 44px (-my-1 keeps the row height); map pin card links always 44px (PlaceLinks compact prop removed, it had one caller); Button xs and the small VoteMenu keep their 36px look but get a 44px tap area (after: pseudo-element). Left alone: avatars, badges, icons, status chip and checkbox (already 44px). Before/after screenshots (390px: itinerary, flights, home, spend, places) compared: only slightly larger labels, nothing overflowed. Checks: tsc 0, eslint 0, Playwright 181 pass / 8 skipped. Not checked: Night theme and desktop widths by eye | -
-- 2026-12-15 --:-- | rev-8 | Batch D: npm audit fix (lockfile only: cross-spawn 7.0.6 to 7.1.2, minimatch 11.0.4 to 11.0.13, one glob helper; both findings were dev-only, production audit was already 0; now 0 total; package.json untouched; tsc, eslint, 528 unit pass). Duplicate-fact report written to docs/audit/duplicate-facts.md: REAL GAP on_date is not rewritten when the trip start changes, so the Excel export (lib/export.ts:128) and the share link (shared_trip, migration 30) show stale dates while the app and .ics derive from day + start; booking price vs logged expense can disagree after an edit (mitigated, no double count); details.place copy is deliberate. Unit tests for untested folders: NOT done on purpose: lib logic already has tests under other names (places.test.ts, link.test.ts); what is left is React hooks/components, covered by 181 e2e tests, and unit-testing them needs a new jsdom dependency | -
-- 2026-12-15 --:-- | UI/UX audit | PR #53 opened (rev/5-data-safety, 5 commits, all CI jobs green, not merged). Two-pass UI/UX audit on the fake demo trip: 13 findings in docs/audit/ui-ux-audit.md (two competing add buttons, narrow Spend description column, Stays price block misaligned, Places filter overflow, long Settings, clipped currency select, wrapped Confirmed tab, repeated budget message, low-contrast map message). Not covered: Add flight/activity/stay sheets, many-item states, reduced motion, real phone, Night on Home/Spend/Stays/Flights. User chose slices 2+3+5, 1, 6 | -
-- 2026-12-16 --:-- | rev-9 | Layout batch on rev/9-layout-fixes (uncommitted): Spend desktop table now two-line rows with the category under the name and no Category column (a first try with fixed column widths overlapped text because the Expenses card is only ~545 px wide; reverted); Stays price block wraps as two clean lines; Places filter row no longer cut off (lg:flex-wrap, tabs min width 22rem, Segmented got an itemClassName prop); Confirmed tab stays on one line on phones; Price row columns rebalanced so PHP and night fit; empty Spend shows the budget message once; Add expense group renamed How much; Night map pill readable (z-10). Before/after screenshots compared at 1280 and 390. Checks: tsc 0, eslint 0, Playwright 183 pass / 8 skipped. Not checked: Night on Spend/Stays/Places after the change, widths between 1024 and 1280, real phone | -
-- 2026-12-16 --:-- | finding 1 mockup | design/mockups/fab-redo.html: real pages (fake demo data) frozen to single HTML files in design/mockups/snap/ (before-*, after-*), viewer with Screen / Before-After / Light-Night / Desktop-Phone switches; proposal: remove the floating desktop Add idea pill (N stays), one add in each page title row on desktop (Add idea, Add expense, Add menu on Home), floating + on phones only, Places filter-row + Add removed, empty screens use the call-to-action only (Places gets Add idea + Paste several ideas), Home menu gains Idea. Frozen files checked: fonts embedded and loaded, layout matches the live page; fidelity compared by eye, not pixel-diffed | -
-- 2026-12-16 --:-- | finding 1 built | User answers on the mockup: remove the desktop pill and add Idea to the Home menu (yes), Home keeps a FLOATING Add button top right in the new filled style (not a row above the cards), empty screens call-to-action only (yes), label Add idea (yes). Built: components/ui/page-add.tsx (PageAdd, desktop only); capture-host.tsx lost the pill (N shortcut and openAddIdea stay; openAddIdea and AddPlace now take a kind, addKindFor(?cat) so the Places add button starts on the picked type, which the removed filter-row Add used to do); Places and Spend title-row buttons; floating + only on phones and only when the list is not empty; Board empty card has Add idea + Paste several ideas; Home: PageAdd floating Add with menu, Fab lg:hidden, quick-add menu gains Idea first (still the existing sheet, not the popover shown in the mockup). Tests: 5 existing specs now click Add idea; new e2e/add-buttons.spec.ts (7 tests, stable over 3 repeats). Checks: tsc 0, eslint 0, Playwright 183 pass / 8 skipped (191 tests, full run on the final build). Not checked: Night theme and phone widths of the real built screens, a real phone | -
-- 2026-12-16 --:-- | finding 6 mockup | design/mockups/settings-redo.html (+ snap/before-settings.html, after-settings.html): the real Settings page frozen, then regrouped into four tabs (Trip: form + Destinations + Budget categories; People: Travelers + Invite link + View-only link; Data: Trip tools; Start over card with New trip and Start a new trip; App: Theme + Account). Viewer has Before/After, Tab, Light/Night, Desktop/Phone. Cards, fields and wording unchanged; viewers see only Theme and Account with no tab bar | -
-- 2026-12-16 --:-- | finding 6 built | User approved the Settings mockup as shown. Built: components/screens/settings.tsx now has a Segmented tab bar (Trip, People, Data, App) with the tab in the address (?tab=, Trip default, not remembered); every panel stays mounted (hidden) so an unsaved Trip form edit survives a tab change. Trip: form + Destinations + Budget categories; People: Travelers + Invite link + View-only link (owner only); Data: Trip tools + new StartOver card (New trip, Start a new trip; owner only; split out of TripTools in components/settings/trip-tools.tsx, TripTools lost its owner prop); App: Theme + Account. Viewers: no tab bar. Ten existing tests now open the right ?tab=; new e2e/settings-tabs.spec.ts (4 tests, 3 repeats stable; the fake has no editor role, so no editor test). Checks: tsc 0, eslint 0, unit 528, Playwright 190 pass / 8 skipped (198 tests, full run on a fresh build). Not checked: Night/phone of every tab by eye (Data on phone Night and Trip on desktop Light seen), a real phone | -
-- 2026-12-16 --:-- | merge | PR #54 CI failed on 4 browser tests (wizard and planned-budget nights counter, timeouts on Add this stop; rerun failed the same way). Cause was mine: the z-10 I put on the map-unavailable note intercepted clicks on buttons over the wizard stand-in map (local Windows run passed, CI Linux layout differed). Fix 7da2f22: raiseNote is opt-in for the Itinerary hero only and click-through. CI then green on all jobs; #53 merged first (9874120), #54 retargeted to main and merged (ae55b01). No migrations. Lesson: a visual fix in a shared component must not change stacking for other callers; CI layout can differ from local | -
-- 2026-12-16 --:-- | night audit | User: focus on Night theme checks from now on (saved as memory). Night pass: computed WCAG text contrast on 12 routes + 12 sheets, desktop and phone: 0 failures (checker verified with a planted probe). Findings in docs/audit/night-theme-audit.md: field borders 1.93:1 (Light 1.53:1; proposed field-only token), focus not restored or trapped in sheets, activity sheet and map pills show stored on_date (disagrees with the list), small text/tap targets on phone Home and Pack, duplicate Flights heading. Nothing built yet | -
-- 2026-12-16 --:-- | finding 7 mockup | design/mockups/home-redo.html (+ snap/before-home2*.html, after-home2*.html; phone captured at 390 px so the charts size correctly, desktop at 1280): phone Home becomes three tabs under the header and budget tiles: Trip (Stops, 1,022 px), Money (Planned vs spent, Where the money went, Who owes whom, 1,677 px), Prep (Reminders, Getting ready, 1,511 px), versus 2,634 px today; desktop unchanged (1,441 px). Heights measured in the frozen pages | -
-- 2026-12-16 --:-- | night fixes + home | User approved the Home mockup and chose the date fix and the focus fixes; also asked to fix the phone spacing between the trip dropdown and the map. Built on rev/10-night-fixes (uncommitted): (1) lib/itinerary.ts dateOfItem (day + trip start first, stored on_date only as fallback) used by the activity sheet, the map day pills and the Excel export (share link already derived it); 3 unit tests. (2) components/ui/sheet.tsx: useRestoreFocus returns focus to the opener on close (Radix had no trigger to return to), phone sheets start focus on the sheet so Tab stays inside. (3) Phone Home: PhoneTrip chip moved from the shell into the map hero at the same 16px inset as the settings button (before: its bottom was cut off by the map); three tabs Trip / Money / Prep under the budget tiles (?tab=, Trip default, desktop unchanged) via className on NextUp, RemindersCard, StopsCard, ReadinessCard and max-lg:hidden. Tests: new e2e/sheet-focus.spec.ts, itinerary-dates.spec.ts, home-tabs.spec.ts (stable x3); reminders.spec.ts opens ?tab=prep. Checks: tsc 0, eslint 0 (repo), unit 531, Playwright 194 pass / 8 skipped (202), Night contrast on Home tabs and activity sheet 0 failures. Not checked: a real phone; the sheet behind the Money and Prep tabs ends in a straight edge (as in the approved mockup) | -
-- 2026-12-16 --:-- | hydration bug | User pasted a React hydration error on phone Home after PR #55: the server HTML had no trip chip, the browser first render did (components/app-shell.tsx PhoneTrip). Cause: moving the chip from the shell into the Home map made it read useActiveTrip().data, which is empty on the server but already filled in the browser from the dehydrated cache; in the shell both sides saw nothing, which hid it. The fake-backend e2e cannot see this (no server prefetch) and I did not run npm run check:real-build after touching the layout, which CLAUDE.md says to do. Fix: PhoneTrip uses useTrip() (page context, same on both sides) plus useClientValue for today (faceOf split out). Rule: after moving or adding a component that reads query data inside the gate, run check:real-build | -
-- 2026-12-16 --:-- | merge | User asked to commit the Home Add menu alignment fix (h-full on the cards, all six 236x90 px in Night) to PR #55 and merge, then delete all rev branches. Commit 794e523, CI green on that commit, #55 merged (e5ac61d). Deleted rev/5-data-safety, rev/9-layout-fixes, rev/10-night-fixes on origin and locally after checking none was ahead of main. Docker Desktop (started by me earlier for check:real-build) was stopped | -
-- 2026-12-16 --:-- | ci real-build | User asked to add the real-build hydration check to CI. Branch ci/real-build-check: new CI job Real build (hydration, local Supabase) (checkout, npm ci, Playwright chromium, Supabase CLI, supabase start with the same excluded services as the RLS job, npm run check:real-build with SKIP_WEATHER=1); scripts/check-real-build.ts made Linux-safe (detached process group + process.kill(-pid) instead of taskkill off Windows) and got SKIP_WEATHER to skip the two real weather-service checks (a third-party outage must not fail a PR); CLAUDE.md no longer calls the check opt-in. Not run on Linux before the PR (Windows only locally); the PR run is the first real test | -
-- 2026-12-15 --:-- | audit | Audit against the playbook. Approved: rev-5 write rollbacks + missing undo (batch A), loading states + per-route error boundaries (B), text/touch audit (C), npm audit + duplicate-fact report + unit tests for untested folders (D), test speed (rev-T). Not chosen: hide-amounts toggle. User rules: batch similar slices; do not spawn agents | -
+
+- earlier: 15 events (2026-12-16 to 2026-12-16) covering night audit, finding 7 mockup, night fixes + home, hydration bug, merge, ci real-build, audit, ui-overhaul
+- earlier: 15 events (2026-12-07 to 2026-12-16) covering expense row click, process, rev-5 + rev-T, rev-6, rev-7, rev-8, UI/UX audit, rev-9, finding 1 mockup, finding 1 built, finding 6 mockup, finding 6 built, merge
+- earlier: 15 events (2026-11-19 to 2026-12-07) covering Phase 1 to rev-4 build, rev-4, rev-4 fix, process, expense row click
+- 2026-12-16 15:49 | ui-overhaul | Round 9: Stays per-component mockup (design/mockups/ui-overhaul-stays.html): header 5 looks, summary 5, nights coverage 4 (new add-on), stay card 5 (Stay Pass, Key Card, Date Tiles, Receipt, Photo Overlay), status 4, layout 5. Verified snapshots captured from the demo backend (servers stopped, tsconfig reverted). Spend, Pack and Settings remain. Not built. | -
+- 2026-12-16 17:23 | ui-overhaul | Round 10: Spend per-component mockup (design/mockups/ui-overhaul-spend.html): layout 4, header 5, budget 5, filters 4 (working), expenses 5, categories 5, balance 5, settle up 5. Desktop only; phone keeps its tabs. Verified snapshots captured on a free port (54321 was refused on this machine; used 58321). Pack and Settings remain. Not built. | -
+- 2026-12-16 17:35 | ui-overhaul | Round 11: Pack per-component mockup (design/mockups/ui-overhaul-pack.html) with a Screen switch for Packing, Pasalubong and Reminders (three verified snapshots): header/tabs 5, progress 5, layout 4, filters 4, packing lists 5, gifts 5, composer 4, reminders list 5. Items tick, filters filter, reminders can be added. Settings is the only page left. Not built. | -
+- 2026-12-16 17:52 | ui-overhaul | Round 12: Settings per-component mockup (design/mockups/ui-overhaul-settings.html) with a Screen switch for Trip, People, Data, App: header/tabs 5, trip form 4 (restyles the real fields), destinations 5, budget categories 5, travelers 4, invite link 4, view-only link 3, trip tools 4, start over 3, theme 4 (switches the mockup's Light/Night), account 3. All nine pages now have per-component mockups; next is the user's picks, then revision slices. Not built. | -
+- 2026-12-21 17:23 | ui-overhaul | Round 13: gallery and shell pages phone-safe (drawer, one frame at a time, shareable link via #hash); Look panel with roundness presets, pills and postcard frame colour (Clay default replaces cream); mockups only | -
+- 2026-12-21 17:41 | ui-overhaul | Round 14: Home and Spend choices now work on phones (one-column hero, layout and component looks); all 8 pages verified: every option changes the phone frame; shared copy refreshed | -
+- 2026-12-22 11:19 | ui-overhaul | Round 15: tap-to-pick: tap a part of the proposed page to highlight it and open a bottom bar with its looks (part list, prev/next, Pick or Use page); slim one-row header, Look sheet holds roundness/pills/frame (and theme/link on phones); pick-map.mjs + check-pick.mjs (all parts found in every option; fixed Flights Inline details showing nothing and a Settings theme-key clash) | -
+- 2026-12-22 18:47 | ui-overhaul | Round 16: gallery remembers picks per device, named saved looks, whole-gallery links, Send my picks to a private inbox (design/tools/ui-overhaul/serve.mjs: 8765 gallery to forward, 8766 inbox private; received looks in design/looks). Check: design/tools/check-looks.mjs. Mockup tooling only, no app code. | -
+- 2026-12-29 11:18 | ui-overhaul | User decided: their picks become the default look, and each account can customize its look in Settings. Handoff for a new chat: design/HANDOFF-ui-overhaul.md | -
+- 2026-12-29 11:18 | ui-overhaul | Correction: the 'joe' look is not the user's; removed from the handoff as the default. User's own picks not received yet | -
+- 2026-12-29 11:19 | ui-overhaul | Received the user's own picks (Look 3), saved as design/looks/owner-look-3.json; this is the default look to build. Handoff updated | -
+- 2026-12-29 11:29 | ui-overhaul | Look 3 confirmed; all 324 options selectable, guests included. Settings look chooser mockup ready (ui-overhaul-chooser.html), awaiting approval | -
+- 2026-12-29 11:41 | ui-overhaul | User wants to see the real component in Settings: added chooser version C (live previews of each option), awaiting approval | -
+- 2026-12-29 11:42 | ui-overhaul | Chooser version C changed to a slider of real component previews at the user's request; awaiting approval | -
+- 2026-12-29 11:43 | ui-overhaul | Slider chooser approved; planned slices ui-1 to ui-16 | -
+- 2026-12-29 11:50 | ui-1 | Look registry, user_looks (migration 37), LookProvider; tsc, lint, 536 unit tests pass; started 5 parallel page tasks | -
+- 2026-12-29 12:12 | ui-3,5-8 | All 39 default picks built (parallel tasks) plus Slate palette. tsc, lint, 542 unit, 201 e2e pass (8 skipped). Fixed flights overflow and old green hero colours. check:rls and check:real-build not run (Docker off). Uncommitted on ui/1-foundation | -
+- 2026-12-29 13:18 | ui-17 | Mockup revised: Arrange cards moved into a kebab menu on each page's header (user's request); Flights summary strip is now a fixed header. | -
+- 2026-12-29 14:24 | ui-17 | Docker back: SQL suite 391, live RLS 157, check:real-build passed. Added card-order RLS checks; fixed a month filter in one SQL check. | -
+- 2026-12-29 14:49 | ui-9..12 | tsc, lint, 551 unit, Playwright pass (look-chooser tests updated for more options). Night screenshots sampled. Up-front JS grew about 5 KB per screen (cause not investigated). | -
+- 2026-12-29 16:26 | ui-13..16 | tsc, lint, 556 unit, Playwright 226 passed / 8 skipped, check:real-build pass. Up-front JS now about 8 to 12 KB per screen above the pre-options baseline (cause not investigated). | -
 
 ## 4. Open questions
-<!-- - [ ] Q1: ...   resolved: - [x] Q1: ... -> answer -->
+
 - [x] Q1: When you already have a trip and open an invite link, add it to your list (recommended) or replace the current trip? -> Add it to the list (does not replace the current trip)
 - [x] Q2: Should "Start a new trip" stay as its own explicit action? -> Yes: "Start a new trip" archives the current trip; a plain "New trip" archives nothing
-
 **Backlog / unverified** (not questions; check when relevant):
 - Real Google map untested (no key in e2e): pin click, centring, map keeps its place across screens, Maps load count
 - Offline mode untested on a real phone and Safari
@@ -91,6 +78,7 @@ Source: transcript (falls back to `estimate` with `~` numbers). in = fresh input
 ---
 
 ## Slice plan
+
 | # | Slice | Depends on | Run | Status | Branch |
 |---|---|---|---|---|---|
 | 1 | Switcher mockup + approval, revision 4 (issue #43) | none | sequential | approved | feat/multiple-trips |
@@ -108,12 +96,124 @@ Source: transcript (falls back to `estimate` with `~` numbers). in = fresh input
 | rev-3c | Flight groups: derive groups by date+from+to in lib/flights.ts (labels Outbound/Transfer/Return); star sets that flight to Planned and the others in the group to Maybe; Fares total counts in-plan statuses only (no migration) | rev-3 | one at a time, after 3b | complete, merged (PR #48, c1d48a4) | rev/3-planned-and-flights |
 | rev-4 | Presence avatars: avatar with a green dot for each other person currently in the trip (viewers included; initials or Google photo; name on hover/tap). Desktop: under the trip card in the rail; phones: next to the trip chip on Home. Supabase Realtime Presence (no table, no migration). Mockup first: Light + Night, 44px targets, no emoji | rev-3 | queued after rev-3; mockup needs approval before coding | complete, merged (PR #49, 9567c6e; merge 53ee806); RLS check order fix merged in PR #50 | rev/4-presence |
 | rev-4 fix | Presence RLS check: move the presence block before regenerate_invite in scripts/rls-check.ts (CI job "Database access rules" failed on PR #49 because the invite link was replaced first) | rev-4 | one at a time | complete, merged (PR #50, 0b52849; branch commit 3520dbe) | fix/presence-rls-check |
-| rev-5 | BATCH A, data safety (no UI): write rollbacks (useMoveItems, useSavePlace, useConfirmIdea, useRemovePhoto/useMakeCover) + missing undo (photo removal, vote removal; guest revoke asks first). Accept: a forced failure at each step leaves no partial data; undo works; tests | none | sequential | approved 2026-12-15, next | rev/5-data-safety |
-| rev-6 | BATCH B, resilience UI: loading.tsx skeletons (8 routes + /t mirrors; covers Phase 6) + per-route error boundaries. Mockup (Light + Night) approved first | none | sequential | approved, after A | rev/6-resilience |
-| rev-7 | BATCH C, accessibility: list the 10-11px text and sub-44px controls really on phones, user approves the list, then fix | none | sequential | approved, after B | rev/7-text-touch |
-| rev-8 | BATCH D, hygiene: npm audit (1 high, 1 critical); duplicate-fact report (fare vs expense, on_date vs trip start, details.place copy; report only); unit tests for components/ui, plan, settings, board | none | sequential | approved, after C | rev/8-hygiene |
-| rev-T | Test speed: vitest isolate:false (unit 9.7s to 5.0s, shuffled run passes); Playwright E2E_SKIP_BUILD=1 and --workers trial | none | sequential | in progress | rev/t-test-speed |
-| expense row click | Desktop expense row opens the edit sheet for editors (components/spend/expense-log.tsx); two e2e tests in e2e/planned-budget.spec.ts | none | one at a time | in progress: PR to open, merge only when all CI jobs are green | fix/expense-row-click |
+| rev-5 | BATCH A, data safety (no UI): write rollbacks (useMoveItems, useSavePlace, useConfirmIdea, useRemovePhoto/useMakeCover) + missing undo (photo removal, vote removal; guest revoke asks first). Accept: a forced failure at each step leaves no partial data; undo works; tests | none | sequential | complete, in main (f266100) | rev/5-data-safety |
+| rev-6 | BATCH B, resilience UI: loading.tsx skeletons (8 routes + /t mirrors; covers Phase 6) + per-route error boundaries. Mockup (Light + Night) approved first | none | sequential | complete, in main (6e7df29) | rev/6-resilience |
+| rev-7 | BATCH C, accessibility: list the 10-11px text and sub-44px controls really on phones, user approves the list, then fix | none | sequential | complete, in main (685deab) | rev/7-text-touch |
+| rev-8 | BATCH D, hygiene: npm audit (1 high, 1 critical); duplicate-fact report (fare vs expense, on_date vs trip start, details.place copy; report only); unit tests for components/ui, plan, settings, board | none | sequential | complete, in main (b6d3749) | rev/8-hygiene |
+| rev-T | Test speed: vitest isolate:false (unit 9.7s to 5.0s, shuffled run passes); Playwright E2E_SKIP_BUILD=1 and --workers trial | none | sequential | complete, in main (b14d8fa) | rev/t-test-speed |
+| expense row click | Desktop expense row opens the edit sheet for editors (components/spend/expense-log.tsx); two e2e tests in e2e/planned-budget.spec.ts | none | one at a time | complete, merged (PR #51, ff5458f) | fix/expense-row-click |
+| ui-1 | Look foundation and per-account storage | - | sequential | built; checks passed; migration 37 not yet applied to production | ui/1-foundation |
+| ui-2 | Slate palette, page-wide design changes and style controls | ui-1 | sequential | built; accepted | ui/2-palette |
+| ui-3 | Home: the 7 picks | ui-2 | sequential | built; awaiting your review | ui/3-home |
+| ui-4 | Settings slider chooser (Your look) | ui-3 | sequential | built; accepted (check:real-build not run, Docker off) | ui/4-chooser |
+| ui-5 | Itinerary and Places: the 7 picks | ui-4 | sequential | built; awaiting your review | ui/5-itin-places |
+| ui-6 | Stays and Flights: the 10 picks | ui-4 | sequential | built; awaiting your review | ui/6-stays-flights |
+| ui-7 | Spend and Pack: the 12 picks | ui-4 | sequential | built; awaiting your review | ui/7-spend-pack |
+| ui-8 | Settings: the 3 picks | ui-4 | sequential | built; awaiting your review | ui/8-settings |
+| ui-9 | Extra options: Home (29) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/9-options-home |
+| ui-10 | Extra options: Itinerary (17) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/10-options-itinerary |
+| ui-11 | Extra options: Places (23) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/11-options-places |
+| ui-12 | Extra options: Stays (23) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/12-options-stays |
+| ui-13 | Extra options: Flights (21) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/13-options-flights |
+| ui-14 | Extra options: Spend (32) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/14-options-spend |
+| ui-15 | Extra options: Pack (31) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/15-options-pack |
+| ui-16 | Extra options: Settings (41) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/16-options-settings |
+| ui-17 | Arrange cards by hand | ui-4 | sequential | built; awaiting your review (uncommitted) | ui/5-arrange |
+
+
+### ui-1: Look foundation and per-account storage
+Goal: the app knows each account's look on the first render. No visible change yet.
+- lib/looks.ts: one typed list of pages, parts, options, defaults (= design/looks/owner-look-3.json; parts with no pick = today). Unknown or removed ids fall back to the default. Unit tests.
+- Migration 37: one look row per account (only picks that differ from the default), RLS own-row only (guests included), rollback_000037.sql, rls_check.sql + scripts/rls-check.ts.
+- LookProvider + useLook(part); the look comes with the server prefetch / boot snapshot (no flash, no hydration mismatch). Non-default variants load lazily.
+- Offline: the look is kept in the saved copy.
+Accept: lint, tsc, vitest, playwright, check:rls, check:real-build pass. User applies 37 to production before deploy.
+
+
+### ui-2: Slate palette, page-wide design changes and style controls
+Goal: the app-wide part of the design (palettes.css, looks.css, overrides.css) plus Roundness, Pills and Postcard frame as tokens.
+Accept: Night checked first then Light, desktop and phone; AA contrast computed; 44 px targets; reduced motion; full gate + check:real-build.
+
+
+### ui-3: Home: the 7 picks
+Goal: Postcard hero, Two-up, Receipt money card, Sticky Notes, Gauge, Passport Stamps, Receipt who-owes; today's version of each stays selectable.
+Accept: matches the gallery Look 3 (screenshots compared), owner and viewer, empty states, full gate.
+
+
+### ui-4: Settings slider chooser (Your look)
+Goal: the approved slider (ui-overhaul-chooser.html, version C): page, part, swipe/arrows/dots, Use, See it on the page, style controls, reset to default. Lists only parts with 2+ built options, so it grows with each later slice.
+- Previews render the real component with the trip's data (sample data where the trip has none); they never create a Google map (billed; stand-in only). No iframe, security headers unchanged.
+- Also in the viewer's tabless Settings body (mock that screen first).
+Accept: save failure message, keyboard and touch, one mounted slide plus neighbours, full gate + check:real-build, new e2e.
+
+
+### ui-5: Itinerary and Places: the 7 picks
+Goal: Gradient Pill day header, Category Colour marker, Photo Tile card, Progress Bar; Gradient Banner, Count Chips, Polaroid. Dotted timeline and map stay.
+Accept: matches gallery, registered in the chooser, full gate.
+
+
+### ui-6: Stays and Flights: the 10 picks
+Goal: Stays banner, tiles, Day Strip (new), Photo Overlay, Stamp; Flights Summary Strip, Gradient Pill, Soft Glow pass, Chips, Ticket Rows. No gradient on the pass stub.
+Accept: matches gallery, registered in the chooser, full gate.
+
+
+### ui-7: Spend and Pack: the 12 picks
+Goal: the 6 Spend and 6 Pack picks. Charts unchanged.
+Accept: matches gallery, registered in the chooser, full gate.
+
+
+### ui-8: Settings: the 3 picks
+Goal: Side Menu, Compact Grid, Allocation Bar. After this slice the default look is complete (all 39 picks) and can ship.
+Accept: matches gallery, unsaved Trip form survives a tab change, full gate + check:real-build.
+
+
+### ui-9: Extra options: Home (29)
+Goal: the remaining 29 Home options from the gallery, each selectable in the slider. Gallery mockup is the visual reference.
+Accept: every option in Night and Light, desktop and phone; variants lazy (npm run analyze:bundle: no growth in up-front JS beyond the registry); full gate.
+
+
+### ui-10: Extra options: Itinerary (17)
+Goal: the remaining 17 Itinerary options from the gallery, each selectable in the slider. Gallery mockup is the visual reference.
+Accept: every option in Night and Light, desktop and phone; variants lazy (npm run analyze:bundle: no growth in up-front JS beyond the registry); full gate.
+
+
+### ui-11: Extra options: Places (23)
+Goal: the remaining 23 Places options from the gallery, each selectable in the slider. Gallery mockup is the visual reference.
+Accept: every option in Night and Light, desktop and phone; variants lazy (npm run analyze:bundle: no growth in up-front JS beyond the registry); full gate.
+
+
+### ui-12: Extra options: Stays (23)
+Goal: the remaining 23 Stays options from the gallery, each selectable in the slider. Gallery mockup is the visual reference.
+Accept: every option in Night and Light, desktop and phone; variants lazy (npm run analyze:bundle: no growth in up-front JS beyond the registry); full gate.
+
+
+### ui-13: Extra options: Flights (21)
+Goal: the remaining 21 Flights options from the gallery, each selectable in the slider. Gallery mockup is the visual reference.
+Accept: every option in Night and Light, desktop and phone; variants lazy (npm run analyze:bundle: no growth in up-front JS beyond the registry); full gate.
+
+
+### ui-14: Extra options: Spend (32)
+Goal: the remaining 32 Spend options from the gallery, each selectable in the slider. Gallery mockup is the visual reference.
+Accept: every option in Night and Light, desktop and phone; variants lazy (npm run analyze:bundle: no growth in up-front JS beyond the registry); full gate.
+
+
+### ui-15: Extra options: Pack (31)
+Goal: the remaining 31 Pack options from the gallery, each selectable in the slider. Gallery mockup is the visual reference.
+Accept: every option in Night and Light, desktop and phone; variants lazy (npm run analyze:bundle: no growth in up-front JS beyond the registry); full gate.
+
+
+### ui-16: Extra options: Settings (41)
+Goal: the remaining 41 Settings options from the gallery, each selectable in the slider. Gallery mockup is the visual reference.
+Accept: every option in Night and Light, desktop and phone; variants lazy (npm run analyze:bundle: no growth in up-front JS beyond the registry); full gate.
+
+
+### ui-17: Arrange cards by hand
+### ui-17: Arrange cards by hand
+Goal: "Arrange cards" in the header's kebab menu; drag cards (or arrows) then Done, Cancel or Reset. Saved per account, separately for phone and desktop.
+- Decisions (user): every page with cards (Home, Spend, Stays, Flights, Pack, Settings; Itinerary and Places have none), arrange on the page, separate phone and desktop layouts; smaller kebab; header add buttons all orange; extra look options (ui-9 to ui-16) come after this.
+- Mockup approved: design/mockups/arrange-cards.html (capture: design/tools/arrange-capture.spec.txt, builder: build-arrange-mockup.mjs).
+- Code: lib/arrange.ts, lib/queries/arrange*.ts, components/arrange/arrange.tsx; column user_looks.arrange (in migration 37, not yet applied to production).
+Accept: saved order survives reload and devices, cards added later still show, keyboard and touch, 44 px targets, viewers included, full gate.
 
 ## Decisions & architecture
 - Stack: Next.js 16 (App Router, PPR), Supabase Postgres + Auth + Storage (Singapore), TanStack Query, Tailwind 4, shadcn/ui, Google Maps JS, Vitest, Playwright, PGlite.
@@ -165,3 +265,30 @@ Other checks: `npm run check:rls` (local Docker), `npm run check:real-build` (op
 - Assumptions: User confirmed migrations 23-34 are applied to production (2026-11-19). Issue #43 is complete; no other open issue is recorded here. Branch feat/multiple-trips has one unrelated style commit.
 - Security / compliance notes: Service role key and Google server key stay server-only. Invite link (trips.join_token) is owner-only. Read-only share links expose only the fields in shared_trip(). Production migrations are applied by the user by hand.
 - Token numbers come from Claude Code session transcripts; they exclude anything run outside this project directory.
+
+## Resolved questions
+
+- Q3: Is the look sent as 'joe' (design/looks/1797945013170-c6eeb912.json) the user's own picks? -> No. Joe's look is someone else's; it must not be used as the default. The user's own picks still have to be sent. (2026-12-29)
+- Q4: UI overhaul: do the 24 parts with no pick keep the gallery default? -> Withdrawn: the count of 24 came from Joe's look, not the user's. (2026-12-29)
+- Q5: UI overhaul: how many of the 324 gallery options should be selectable per account in Settings, and in what order? -> All 324 gallery options selectable per account (2026-12-29)
+- Q6: UI overhaul: do view-only guests get their own look setting too? -> Yes, view-only guests get their own look too (2026-12-29)
+- Q7: UI overhaul: parts with no pick in the user's own look: keep the gallery default? -> Yes, keep the gallery default for parts with no pick (2026-12-29)
+
+## Change summary
+
+- ui-4 (2026-12-29): Settings 'Your look' slider and roundness, pills and postcard frame controls -> docs/changelog/ui-4.md
+- ui-17 (2026-12-29): Arrange cards built: header kebab, drag and arrows, saved per account and device; header add buttons all orange -> docs/changelog/ui-17.md
+- ui-9 (2026-12-29): Home: 30 extra look options -> docs/changelog/ui-9.md
+- ui-10 (2026-12-29): Itinerary: extra look options built -> docs/changelog/ui-10.md
+- ui-11 (2026-12-29): Places: 23 extra look options built -> docs/changelog/ui-11.md
+- ui-12 (2026-12-29): Stays: extra look options built -> docs/changelog/ui-12.md
+- ui-13 (2026-12-29): Flights: extra look options built -> docs/changelog/ui-13.md
+- ui-14 (2026-12-29): Spend: 31 of 32 extra look options built -> docs/changelog/ui-14.md
+- ui-15 (2026-12-29): Pack: extra look options built -> docs/changelog/ui-15.md
+- ui-16 (2026-12-29): Settings: extra look options built -> docs/changelog/ui-16.md
+
+## UI inventory
+
+| Page / state | Route & state | Built or changed in | Code | Snapshot | Mockup | Patterns | Verified |
+|---|---|---|---|---|---|---|---|
+| Settings: Your look card | C:/Program Files/Git/settings | ui-4 | components/looks/chooser | - | design/mockups/ui-overhaul-chooser.html | - | - |

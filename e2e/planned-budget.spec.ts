@@ -221,7 +221,7 @@ test("viewer: sees which bookings are logged, but never a Log button", async ({ 
 });
 
 for (const role of ["owner", "viewer"] as const) {
-  test(`desktop expense table: clicking an amount cell ${role === "owner" ? "opens" : "does not open"} Edit expense (${role})`, async ({ page }) => {
+  test(`desktop expense card: clicking it ${role === "owner" ? "opens" : "does not open"} Edit expense (${role})`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const fake = createFakeSupabase({ withSeed: true, role });
     fake.tables.get("expenses")!.push({
@@ -238,9 +238,11 @@ for (const role of ["owner", "viewer"] as const) {
     });
     await fake.install(page);
     await page.goto("/spend");
-    const row = page.getByRole("row").filter({ hasText: "Row click test" });
-    await expect(row).toBeVisible();
-    await row.getByRole("cell").filter({ hasText: "1,234" }).first().click();
+    // Cards (the default look): the owner's card is a button; a viewer's is plain text.
+    const text = page.getByText("Row click test");
+    await expect(text).toBeVisible();
+    if (role === "owner") await page.getByRole("button", { name: /^Row click test, .*Edit$/ }).click();
+    else await text.click();
     const dialog = page.getByRole("dialog", { name: "Edit expense" });
     if (role === "owner") await expect(dialog).toBeVisible();
     else {

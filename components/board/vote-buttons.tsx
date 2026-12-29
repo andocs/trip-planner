@@ -34,7 +34,7 @@ export function VoteButtons({
             aria-pressed={on}
             onClick={() => onVote(on ? null : v)}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[14px] text-[15px] font-bold transition-colors",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[calc(14px*var(--rs,1))] text-[15px] font-bold transition-colors",
               on ? ON[v] : "bg-surface-2 text-fg hover:bg-line",
             )}
           >
@@ -54,21 +54,41 @@ const MENU_FILL: Record<VoteValue, string> = { in: "bg-teal-tint text-teal", may
  * A small Vote button for a card. Closed it says "Vote", or "Voted" in the colour of the vote already cast; it opens
  * I’m in | Maybe | Pass. Choosing the vote you already have clears it.
  */
-export function VoteMenu({ value, onVote, label, large }: { value: VoteValue | null; onVote: (v: VoteValue | null) => void; label: string; large?: boolean }) {
+export function VoteMenu({
+  value,
+  onVote,
+  label,
+  large,
+  triggerClassName,
+  iconOnly,
+  tip,
+}: {
+  value: VoteValue | null;
+  onVote: (v: VoteValue | null) => void;
+  label: string;
+  large?: boolean;
+  /** For the card action looks: replaces the trigger's size and shape. */
+  triggerClassName?: string;
+  /** Only the thumb is shown; the word stays for screen readers. */
+  iconOnly?: boolean;
+  tip?: string;
+}) {
   const Current = value ? ICON[value] : ThumbsUp;
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         aria-label={label}
+        data-tip={tip}
         className={cn(
           "inline-flex items-center justify-center gap-1.5 rounded-full font-bold transition-colors",
-          large ? "min-h-12 w-full px-3 text-[13px] ring-2 ring-line-strong" : "relative min-h-9 px-3.5 text-[13px] after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
+          triggerClassName ??
+            (large ? "min-h-12 w-full px-3 text-[13px] ring-2 ring-line-strong" : "relative min-h-9 px-3.5 text-[13px] after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']"),
           value && large && "ring-0",
           value ? MENU_FILL[value] : "bg-surface-2 text-fg hover:bg-line",
         )}
       >
         <Current className="size-4" strokeWidth={2.6} aria-hidden />
-        {value ? "Voted" : "Vote"}
+        <span className={iconOnly ? "sr-only" : undefined}>{value ? "Voted" : "Vote"}</span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="start" sideOffset={6} className="z-[60] min-w-44 rounded-2xl border border-border bg-surface p-1.5 shadow-card">

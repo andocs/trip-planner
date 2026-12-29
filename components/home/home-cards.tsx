@@ -100,21 +100,25 @@ function TableView({ budget }: { budget: Budget }) {
   );
 }
 
-export function ReadinessCard({ className }: { className?: string }) {
+/** The five "how ready are we" counts, whatever the card looks like. */
+export function useReadiness() {
   const packing = useRows("packing_items");
   const itin = useRows("itinerary_items");
   const stays = useStays();
   const flights = useRows("flights");
   const gifts = useRows("gifts");
 
-  const items = [
+  return [
     { label: "Packed", href: "/pack", p: packedProgress(packing.data ?? []) },
     { label: "Itinerary done", href: "/itinerary", p: itineraryProgress(itin.data ?? []) },
     { label: "Stays booked", href: "/stays", p: bookedProgress(stays.data ?? []) },
     { label: "Flights booked", href: "/flights", p: bookedProgress(flights.data ?? []) },
     { label: "Gifts bought", href: "/pack?tab=gifts", p: giftsProgress(gifts.data ?? []) },
   ];
+}
 
+export function ReadinessCard({ className }: { className?: string }) {
+  const items = useReadiness();
   return (
     <Card className={className}>
       <CardTitle>Getting ready</CardTitle>

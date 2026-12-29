@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowUpDown, ClipboardPaste, Info, Lightbulb, Plus } from "lucide-react";
+import { ClipboardPaste, Lightbulb, Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { useLook } from "@/components/look";
 import { EditOnly, useCanEdit, useTrip } from "@/components/trip-gate";
 import { Button } from "@/components/ui/button";
 import { useRows } from "@/lib/queries/table";
@@ -12,8 +13,6 @@ import { itineraryUsage, usageLabel } from "@/lib/itinerary";
 import { confirmGate, needsConfirmation } from "@/lib/confirm-gate";
 import { ConfirmIdeaSheet } from "./confirm-idea-sheet";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/field";
-import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   compareByVotes,
@@ -22,7 +21,6 @@ import {
   tally,
   type Decision,
   type Idea,
-  type IdeaKind,
   type VoteValue,
 } from "@/lib/drafts";
 import { useCastVote, useConfirmIdea, useDeleteIdea, useIdeas, useMyName, usePeople, useSetDecision, useSocial, type Vote } from "@/lib/queries/ideas";
@@ -30,10 +28,11 @@ import { useImages, usePhotoUrls } from "@/lib/queries/images";
 import { usePlaceRefs } from "@/lib/queries/places";
 import { useUser } from "@/lib/queries/trip";
 import { setSearchParam } from "@/lib/tab-param";
-import { cn } from "@/lib/utils";
 import { OtherMenus } from "@/components/places/menu-panel";
+import { BoardFilters, type Kind, type Sort } from "./board-filters";
 import { addKindFor, openAddIdea } from "./capture-host";
 import { IdeaCard } from "./idea-card";
+import { PlacesGrid } from "./places-grid";
 
 // Loaded when it is first opened: the sheet and its form code are large and most visits never open it.
 const IdeaModal = dynamic(() => import("@/components/ideas/idea-modal").then((m) => m.IdeaModal), { ssr: false });
@@ -41,14 +40,6 @@ const IdeaModal = dynamic(() => import("@/components/ideas/idea-modal").then((m)
 const IdeaSheet = dynamic(() => import("./idea-sheet").then((m) => m.IdeaSheet), { ssr: false });
 const NameSheet = dynamic(() => import("./name-sheet").then((m) => m.NameSheet), { ssr: false });
 const TentativeSheet = dynamic(() => import("./tentative-sheet").then((m) => m.TentativeSheet), { ssr: false });
-
-type Kind = IdeaKind | "all";
-const KINDS: { value: Kind; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "stay", label: "Stays" },
-  { value: "food", label: "Food" },
-  { value: "sight", label: "Sights" },
-];
 
 /**
  * The scratchpad: every hotel, food spot and sight as a card, with votes and comments.
@@ -60,6 +51,7 @@ export function Board() {
   const canEdit = useCanEdit();
   const user = useUser();
   const params = useSearchParams();
+  const side = useLook("places").filters === "side";
   const { ideas, isPending } = useIdeas();
   const { votesBy, commentsBy } = useSocial();
   const people = usePeople();
@@ -74,7 +66,7 @@ export function Board() {
   const rawCat = params.get("cat");
   const kind: Kind = rawCat === "stay" || rawCat === "food" || rawCat === "sight" ? rawCat : "all";
   const setKind = (k: Kind) => setSearchParam("cat", k === "all" ? null : k);
-  const [sort, setSort] = useState<"votes" | "new">("votes");
+  const [sort, setSort] = useState<Sort>("votes");
   const [naming, setNaming] = useState<{ idea: Idea; value: VoteValue } | null>(null);
   const [stopFor, setStopFor] = useState<Idea | null>(null);
   // A place that already has a stop on the itinerary asks before it is added again.
@@ -116,68 +108,8 @@ export function Board() {
 
   if (isPending) return <Skeleton className="h-72" />;
 
-  return (
-    <div className="space-y-3.5">
-      {/* lg:flex-wrap: when the tabs, type chips, Add and Sort do not fit on one line the chips move below the tabs, never cut off. */}
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-        <Segmented<Decision>
-          label="Show"
-          value={decision}
-          onChange={setDecisionTab}
-          className="flex w-full lg:w-auto lg:min-w-88"
-          itemClassName="px-2 whitespace-nowrap sm:px-4"
-          options={[
-            { value: "draft", label: `Draft ${counts.draft}` },
-            { value: "confirmed", label: `Confirmed ${counts.confirmed}` },
-            { value: "dropped", label: `Dropped ${counts.dropped}` },
-          ]}
-        />
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:min-w-184 lg:flex-1 lg:flex-nowrap">
-          <div
-            role="group"
-            aria-label="Type"
-            className="flex basis-full [scrollbar-width:none] gap-2 overflow-x-auto py-0.5 lg:flex-1 lg:basis-0"
-          >
-            {KINDS.map((k) => (
-              <button
-                key={k.value}
-                type="button"
-                aria-pressed={kind === k.value}
-                onClick={() => setKind(k.value)}
-                className={cn(
-                  "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-bold",
-                  kind === k.value ? "bg-ink text-ground" : "bg-surface text-fg ring-[1.5px] ring-line-strong",
-                )}
-              >
-                {k.label}
-                <span className="font-mono text-xs opacity-80">{ofKind(k.value)}</span>
-              </button>
-            ))}
-          </div>
-          <label className="relative ml-auto shrink-0">
-            <span className="sr-only">Sort</span>
-            <ArrowUpDown
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted"
-              aria-hidden
-            />
-            <Select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as "votes" | "new")}
-              className="min-h-11 w-auto rounded-full border-0 bg-transparent py-0 pr-6 pl-9 text-sm font-bold"
-            >
-              <option value="votes">Most votes</option>
-              <option value="new">Newest</option>
-            </Select>
-          </label>
-        </div>
-      </div>
-
-      <p className="flex items-center gap-2 text-[13px] text-fg-muted">
-        <Info className="size-4 shrink-0" strokeWidth={2.4} aria-hidden />
-        Drafts are ideas. They don&rsquo;t count toward the budget, totals or exports until{" "}
-        {canEdit ? "you confirm" : "the owner confirms"} them.
-      </p>
-
+  const list = (
+    <>
       {ideas.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 px-5 py-9 text-center">
           <Lightbulb className="size-10 text-fg-muted" strokeWidth={1.8} aria-hidden />
@@ -208,10 +140,13 @@ export function Board() {
           {kind !== "all" ? " for this type" : ""}.
         </p>
       ) : (
-        <div className="grid gap-3.5 pb-20 lg:grid-cols-3 lg:gap-[18px]">
-          {shown.map((idea) => (
+        <PlacesGrid
+          ideas={shown}
+          className="pb-20"
+          card={(idea, row) => (
             <IdeaCard
               key={idea.key}
+              row={row}
               idea={idea}
               currency={trip.home_currency}
               votes={votesBy.get(idea.key) ?? []}
@@ -230,8 +165,8 @@ export function Board() {
               onAddStop={() => askAddStop(idea)}
               inItinerary={usageLabel(usage.get(idea.key))}
             />
-          ))}
-        </div>
+          )}
+        />
       )}
 
       {kind === "food" && (
@@ -328,6 +263,23 @@ export function Board() {
       )}
       {stopFor && <TentativeSheet idea={stopFor} onClose={() => setStopFor(null)} />}
       {editing && <IdeaModal kind={editing.kind} idea={editing} cities={cities} onClose={() => setEditing(null)} />}
+    </>
+  );
+
+  return (
+    <div className={side ? "pl-side" : "space-y-3.5"}>
+      <BoardFilters
+        decision={decision}
+        onDecision={setDecisionTab}
+        counts={counts}
+        kind={kind}
+        onKind={setKind}
+        ofKind={ofKind}
+        sort={sort}
+        onSort={setSort}
+        canEdit={canEdit}
+      />
+      {side ? <div className="pl-side-main min-w-0 space-y-3.5">{list}</div> : list}
     </div>
   );
 }

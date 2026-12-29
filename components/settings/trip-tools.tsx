@@ -2,9 +2,12 @@
 
 import { AlertDialog } from "radix-ui";
 import { Archive, CalendarPlus, FileJson, FileSpreadsheet, FileText, Loader2, Plus, Sparkles, Upload } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useLook } from "@/components/look";
+import type { ToolItem } from "@/components/looks/settings/tools-views";
 import { useTrip } from "@/components/trip-gate";
 import { NewTripSheet } from "@/components/trips/trip-switcher";
 import { Button } from "@/components/ui/button";
@@ -13,8 +16,16 @@ import { fetchExportData, useLoadExample, useRestoreBackup, useStartNewTrip } fr
 import { withTrip } from "@/lib/trip-path";
 import { errorMessage } from "@/lib/utils";
 
+const ToolsView = dynamic(() => import("@/components/looks/settings/tools-views").then((m) => m.ToolsView), {
+  loading: () => null,
+});
+const StartOverView = dynamic(() => import("@/components/looks/settings/start-over-views").then((m) => m.StartOverView), {
+  loading: () => null,
+});
+
 /** Exports, backup and restore, and the example. For everyone who can edit. */
 export function TripTools() {
+  const kind = useLook("settings").tools;
   const trip = useTrip();
   const loadExample = useLoadExample(trip.id);
   const [exporting, setExporting] = useState(false);
@@ -74,6 +85,67 @@ export function TripTools() {
     }
   }
 
+  const filePicker = (
+    <input
+      ref={fileInput}
+      type="file"
+      accept="application/json,.json"
+      className="sr-only"
+      aria-label="Backup file"
+      tabIndex={-1}
+      onChange={(e) => void onBackupFile(e.target.files?.[0])}
+    />
+  );
+
+  if (kind === "tiles" || kind === "groups" || kind === "desc" || kind === "menu") {
+    const items: ToolItem[] = [
+      { label: "Export to Excel", Icon: FileSpreadsheet, group: "Export", busy: exporting, disabled: exporting, run: () => void exportExcel() },
+      {
+        label: "Add to calendar (.ics)",
+        Icon: CalendarPlus,
+        group: "Export",
+        note: "Activities, flights and stays. Booking numbers and prices are left out.",
+        busy: calendaring,
+        disabled: calendaring,
+        run: () => void exportCalendar(),
+      },
+      { label: "Expenses as CSV", Icon: FileText, group: "Export", busy: saving === "csv", disabled: saving !== null, run: () => void saveBackup("csv") },
+      {
+        label: "Download a backup (JSON)",
+        Icon: FileJson,
+        group: "Backup",
+        note: "A backup has everything except photos, votes, comments, the invite link and flight booking references.",
+        busy: saving === "backup",
+        disabled: saving !== null,
+        run: () => void saveBackup("backup"),
+      },
+      {
+        label: "Restore from a backup",
+        Icon: Upload,
+        group: "Backup",
+        note: "Restoring only works in a trip with no data yet.",
+        busy: restore.isPending,
+        disabled: restore.isPending,
+        run: () => fileInput.current?.click(),
+      },
+      {
+        label: "Load the Vietnam ’26 example",
+        Icon: Sparkles,
+        group: "Example",
+        note: "The example only loads into a trip with no data yet.",
+        busy: loadExample.isPending,
+        disabled: loadExample.isPending,
+        run: () => loadExample.mutate(),
+      },
+    ];
+    return (
+      <div className="min-w-0">
+        <ToolsView kind={kind} items={items} />
+        {filePicker}
+      </div>
+    );
+  }
+
   return (
     <Card className="space-y-3">
       <CardTitle>Trip tools</CardTitle>
@@ -106,15 +178,7 @@ export function TripTools() {
         {restore.isPending ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Upload className="size-5" aria-hidden />}
         Restore from a backup
       </Button>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="application/json,.json"
-        className="sr-only"
-        aria-label="Backup file"
-        tabIndex={-1}
-        onChange={(e) => void onBackupFile(e.target.files?.[0])}
-      />
+      {filePicker}
       <p className="-mt-1 text-xs text-fg-muted">
         A backup has everything except photos, votes, comments, the invite link and flight booking references. Restoring only works in a trip with no data yet.
       </p>
@@ -141,27 +205,14 @@ export function TripTools() {
  * alongside this one; "Start a new trip" archives this one and moves everyone to a fresh trip.
  */
 export function StartOver() {
+  const kind = useLook("settings").startover;
+  const other = kind === "danger" || kind === "two" || kind === "quiet" ? kind : null;
   const trip = useTrip();
   const router = useRouter();
   const startNew = useStartNewTrip(trip.id);
   const [newOpen, setNewOpen] = useState(false);
   const [copySetup, setCopySetup] = useState(true);
-  return (
-    <Card className="space-y-3">
-      <CardTitle>Start over</CardTitle>
-        <Button variant="secondary" className="w-full justify-start" onClick={() => setNewOpen(true)}>
-          <Plus className="size-5" aria-hidden />
-          New trip
-        </Button>
-        <p className="-mt-1 text-xs text-fg-muted">Plan another trip alongside this one. &ldquo;{trip.name}&rdquo; is not changed.</p>
-        <NewTripSheet open={newOpen} onOpenChange={setNewOpen} />
-      <AlertDialog.Root>
-        <AlertDialog.Trigger asChild>
-          <Button variant="secondary" className="w-full justify-start text-danger" disabled={startNew.isPending}>
-            <Archive className="size-5" aria-hidden />
-            Start a new trip
-          </Button>
-        </AlertDialog.Trigger>
+  const dialog = (
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
           <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-6 shadow-card">
@@ -194,6 +245,36 @@ export function StartOver() {
             </div>
           </AlertDialog.Content>
         </AlertDialog.Portal>
+  );
+
+  if (other)
+    return (
+      <div className="min-w-0">
+        <AlertDialog.Root>
+          <StartOverView kind={other} tripName={trip.name} pending={startNew.isPending} onNew={() => setNewOpen(true)} />
+          {dialog}
+        </AlertDialog.Root>
+        <NewTripSheet open={newOpen} onOpenChange={setNewOpen} />
+      </div>
+    );
+
+  return (
+    <Card className="space-y-3">
+      <CardTitle>Start over</CardTitle>
+        <Button variant="secondary" className="w-full justify-start" onClick={() => setNewOpen(true)}>
+          <Plus className="size-5" aria-hidden />
+          New trip
+        </Button>
+        <p className="-mt-1 text-xs text-fg-muted">Plan another trip alongside this one. &ldquo;{trip.name}&rdquo; is not changed.</p>
+        <NewTripSheet open={newOpen} onOpenChange={setNewOpen} />
+      <AlertDialog.Root>
+        <AlertDialog.Trigger asChild>
+          <Button variant="secondary" className="w-full justify-start text-danger" disabled={startNew.isPending}>
+            <Archive className="size-5" aria-hidden />
+            Start a new trip
+          </Button>
+        </AlertDialog.Trigger>
+        {dialog}
       </AlertDialog.Root>
     </Card>
   );

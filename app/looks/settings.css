@@ -1,0 +1,128 @@
+/* settings: styles for its look options (components/looks/settings/). Colours come from the tokens in globals.css. */
+
+/* header "side": one tab in the side menu. */
+.look-side-item {
+  display: flex;
+  min-height: 2.75rem;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: calc(14px * var(--rs, 1));
+  padding: 0 0.875rem;
+  font-weight: 700;
+  color: var(--muted);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.look-side-item:hover {
+  background: var(--soft);
+}
+.look-side-item[data-state="on"] {
+  background: color-mix(in srgb, var(--teal) 24%, var(--surface));
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-side-item {
+    transition: none;
+  }
+}
+
+/* tripform "soft" and "rows": filled controls with no outline. */
+:is(.look-soft-form, .look-rows-form) :is(input, select) {
+  background: var(--soft);
+}
+:is(.look-soft-form, .look-rows-form) :is(input, select):not(:focus):not([aria-invalid="true"]) {
+  border-color: transparent;
+}
+
+/* tripform "rows": the label beside its field; the hint or error under the field. */
+.look-rows-form .space-y-1\.5 {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+}
+.look-rows-form .space-y-1\.5 > * {
+  min-width: 0;
+  margin: 0;
+}
+.look-rows-form .space-y-1\.5 > p {
+  grid-column: 2;
+}
+.look-rows-form .space-y-1\.5 > div {
+  flex-wrap: wrap;
+}
+.look-rows-form .space-y-1\.5 > div > input {
+  flex: 1 1 6rem;
+}
+.look-rows-form .grid-cols-2 {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) {
+  .look-rows-form .space-y-1\.5 {
+    grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+  }
+}
+
+/* tripform "underline": just a line under each field. */
+.look-underline-form :is(input, select) {
+  border-width: 0 0 2px;
+  border-radius: 0;
+  background: transparent;
+  padding-inline: 2px;
+}
+
+/* theme "tiles" and "swatch": a light and a night sample, whichever theme is on. */
+.look-pv-light {
+  --pv: color-mix(in srgb, white 90%, var(--g2));
+  background: var(--pv);
+}
+.look-pv-dark {
+  --pv: color-mix(in srgb, black 65%, var(--g1));
+  background: var(--pv);
+}
+.look-pv-system {
+  background: linear-gradient(90deg, color-mix(in srgb, white 90%, var(--g2)) 50%, color-mix(in srgb, black 65%, var(--g1)) 50%);
+}
+.look-pv {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  align-content: start;
+  gap: 5px;
+  border-radius: calc(12px * var(--rs, 1));
+  padding: 10px;
+}
+.look-pv i {
+  height: 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, gray 45%, transparent);
+}
+.look-pv i:first-child {
+  width: 50%;
+  background: var(--g2);
+}
+.look-swatch {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 50%;
+}
+.look-swatch i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--g2);
+}
+
+/* tripform "compact": shorter, filled controls. Focus and error borders stay as they are. */
+.look-compact-form :is(input, select) {
+  min-height: 2.75rem;
+  background: var(--soft);
+}
+.look-compact-form :is(input, select):not(:focus):not([aria-invalid="true"]) {
+  border-color: transparent;
+}

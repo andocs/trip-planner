@@ -1,0 +1,74 @@
+/* stays: styles for its look options (components/looks/stays/). Colours come from the tokens in globals.css. */
+
+/* A picked header draws its own title. The page h1 stays for screen readers. */
+.lk-stays-page:has(.lk-sbanner, .lk-sheader) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.lk-sbanner,
+.lk-shero {
+  background-image: linear-gradient(
+    135deg,
+    var(--board),
+    color-mix(in srgb, var(--chart-3) 55%, var(--board)) 72%,
+    color-mix(in srgb, var(--accent) 24%, color-mix(in srgb, var(--chart-3) 55%, var(--board)))
+  );
+}
+
+/* Flap Board summary: the seam across each flap */
+.lk-sflap {
+  background-image: linear-gradient(var(--board-seam) 49%, var(--board) 49% 51%, var(--board-seam) 51%);
+}
+
+/* A night with no stay (Night Segments) */
+.lk-sgap {
+  background-image: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--line-strong) 6px 8px, var(--surface-2) 8px 12px);
+}
+
+/* Key Card */
+.lk-skey {
+  background-image: linear-gradient(150deg, var(--board), color-mix(in srgb, var(--chart-3) 55%, var(--board)));
+}
+
+/* Receipt card: printed paper, light in both themes */
+.lk-srec {
+  --paper: color-mix(in srgb, var(--accent-ink) 86%, color-mix(in srgb, var(--board-digit) 43%, var(--board)));
+  background-color: var(--paper);
+  color: var(--board);
+}
+.lk-srec h3 {
+  font-family: var(--font-mono);
+}
+.lk-srec-open:focus-visible {
+  outline-color: var(--board);
+}
+.lk-srec::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -8px;
+  height: 8px;
+  background:
+    linear-gradient(-45deg, transparent 6px, var(--paper) 0) 0 0 / 12px 8px,
+    linear-gradient(45deg, transparent 6px, var(--paper) 0) 0 0 / 12px 8px;
+}
+
+/* Photo Overlay card */
+.lk-scard-empty {
+  background-image: linear-gradient(155deg, color-mix(in srgb, var(--chart-3) 55%, var(--board)), var(--board));
+  padding-bottom: 20%;
+}
+.lk-scard-scrim {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--board) 45%, transparent),
+    transparent 24%,
+    transparent 32%,
+    color-mix(in srgb, var(--board) 80%, transparent) 56%,
+    color-mix(in srgb, var(--board) 95%, transparent)
+  );
+}

@@ -10,6 +10,10 @@ export const qk = {
   admin: ["is-admin"] as const,
   role: (tripId: string) => ["trip-role", tripId] as const,
   claimable: ["claimable-trips"] as const,
+  /** The signed-in account's own look. */
+  look: (userId: string) => ["look", userId] as const,
+  /** The signed-in account's own card order. */
+  arrange: (userId: string) => ["arrange", userId] as const,
   myTrips: ["my-trips"] as const,
   members: (tripId: string) => ["trip-members", tripId] as const,
   /** Prefix of every open-trip entry: use it to invalidate or update them all. */

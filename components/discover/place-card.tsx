@@ -25,7 +25,7 @@ export function PhotoTile({
     return (
       <span
         className={cn(
-          "grid place-items-center rounded-[14px] bg-surface-2 text-fg-muted",
+          "grid place-items-center rounded-[calc(14px*var(--rs,1))] bg-surface-2 text-fg-muted",
           photo.loading && "animate-pulse motion-reduce:animate-none",
           className,
         )}
@@ -39,7 +39,7 @@ export function PhotoTile({
       </span>
     );
   return (
-    <span className={cn("relative block overflow-hidden rounded-[14px] bg-surface-2", className)}>
+    <span className={cn("relative block overflow-hidden rounded-[calc(14px*var(--rs,1))] bg-surface-2", className)}>
       {/* A remote photo with fixed licence terms: shown as-is (no optimiser, no re-hosting). */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -95,7 +95,7 @@ export function PlaceCard({
         if (selected) onSelectedRef?.(el);
       }}
       aria-label={card.name}
-      className={cn("grid gap-2 rounded-[20px] bg-surface p-3 shadow-card", selected && "ring-[2.5px] ring-teal")}
+      className={cn("grid gap-2 rounded-[calc(20px*var(--rs,1))] bg-surface p-3 shadow-card", selected && "ring-[2.5px] ring-teal")}
     >
       <button type="button" onClick={onOpen} tabIndex={-1} aria-hidden className="block">
         <PhotoTile photo={photo} kind={kind} name={card.name} className="aspect-video w-full lg:aspect-[2/1]" />
@@ -179,7 +179,7 @@ export function CompactPlaceCard({
       }}
       aria-label={card.name}
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)_104px] gap-x-3.5 gap-y-1 rounded-[20px] bg-surface p-3.5 pb-3 shadow-card",
+        "grid grid-cols-[minmax(0,1fr)_104px] gap-x-3.5 gap-y-1 rounded-[calc(20px*var(--rs,1))] bg-surface p-3.5 pb-3 shadow-card",
         selected && "ring-[2.5px] ring-teal",
       )}
     >

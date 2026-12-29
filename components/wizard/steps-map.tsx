@@ -127,7 +127,7 @@ export function StepWhere({
             }}
             placeholder="Search for a city or place"
             autoComplete="off"
-            className="block min-h-[52px] w-full rounded-[14px] border-0 bg-surface pr-12 pl-11 text-base font-medium shadow-float placeholder:text-fg-muted focus:outline-3"
+            className="block min-h-[52px] w-full rounded-[calc(14px*var(--rs,1))] border-0 bg-surface pr-12 pl-11 text-base font-medium shadow-float placeholder:text-fg-muted focus:outline-3"
           />
           {q && (
             <button

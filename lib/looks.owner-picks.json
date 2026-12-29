@@ -1,0 +1,57 @@
+{
+  "home": {
+    "hero": "postcard",
+    "layout": "twoup",
+    "money": "receipt",
+    "reminders": "notes",
+    "ready": "gauge",
+    "stops": "stamps",
+    "owes": "receipt"
+  },
+  "itinerary": {
+    "dayhead": "gradient",
+    "marker": "colour",
+    "card": "tile",
+    "toolbar": "bar"
+  },
+  "places": {
+    "header": "banner",
+    "filters": "chips",
+    "card": "polaroid"
+  },
+  "stays": {
+    "header": "banner",
+    "summary": "tiles",
+    "coverage": "days",
+    "card": "photo",
+    "status": "stamp"
+  },
+  "flights": {
+    "header": "strip",
+    "label": "gradient",
+    "pass": "soft",
+    "details": "chips",
+    "transfers": "tickets"
+  },
+  "spend": {
+    "header": "banner",
+    "filters": "avatars",
+    "expenses": "cards",
+    "categories": "share",
+    "balance": "big",
+    "settle": "bars"
+  },
+  "pack": {
+    "header": "icons",
+    "progress": "big",
+    "layout": "onecol",
+    "filters": "avatars",
+    "lists": "dense",
+    "rlist": "notes"
+  },
+  "settings": {
+    "header": "side",
+    "tripform": "compact",
+    "budgetcats": "share"
+  }
+}

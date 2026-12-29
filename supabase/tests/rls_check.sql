@@ -1,7 +1,7 @@
 -- RLS proof for the owner / viewer model. Works in the Supabase SQL editor and in local `psql`.
 -- It creates throwaway users, runs every check as each user, and ALWAYS rolls back by raising an
 -- exception at the end. Read the final message: "RLS CHECK PASSED (n checks)" or "RLS CHECK FAILED: ...".
--- Needs migrations 1..34 applied. Does not need any real admin: it inserts a throwaway admin email.
+-- Needs migrations 1..37 applied. Does not need any real admin: it inserts a throwaway admin email.
 
 do $$
 declare
@@ -763,7 +763,7 @@ begin
   select public.reserve_api_call('photos') into r;
   if r is distinct from 'ok' then failures := failures || format('owner reserve should be ok, got %s', r); end if;
   checks := checks + 1;
-  select calls into n from public.api_usage where sku = 'photos';
+  select calls into n from public.api_usage where sku = 'photos' and period = date_trunc('month', now() at time zone 'utc')::date;
   if n is distinct from i + 1 then failures := failures || format('usage should be %s, got %s', i + 1, n); end if;
   checks := checks + 1;
   select public.reserve_api_call('not_a_sku') into r;
@@ -1788,6 +1788,58 @@ begin
   checks := checks + 1;
   set local role anon;
   begin perform public.can_use_presence('presence:' || trip_a::text); failures := failures || 'anon ran can_use_presence'::text;
+  exception when insufficient_privilege then null; end;
+  reset role;
+
+  -- ============================== user_looks (migration 37): private to its account ==============================
+  perform set_config('request.jwt.claims', c_viewer, true);
+  set local role authenticated;
+  checks := checks + 1;
+  begin insert into public.user_looks (user_id, look) values (viewer_u, '{"home":{"money":"ring"}}');
+  exception when others then failures := failures || format('a guest could not save their own look: %s', sqlerrm); end;
+  checks := checks + 1;
+  update public.user_looks set look = '{}' where user_id = viewer_u;
+  get diagnostics rc = row_count;
+  if rc <> 1 then failures := failures || 'a guest could not change their own look'::text; end if;
+  checks := checks + 1;
+  begin insert into public.user_looks (user_id) values (owner_u); failures := failures || 'a guest saved a look for someone else'::text;
+  exception when insufficient_privilege then null; end;
+  checks := checks + 1;
+  begin update public.user_looks set look = jsonb_build_object('x', repeat('a', 9000)) where user_id = viewer_u; failures := failures || 'an oversized look was stored'::text;
+  exception when check_violation then null; end;
+  checks := checks + 1;
+  begin update public.user_looks set look = '[]' where user_id = viewer_u; failures := failures || 'a look that is not an object was stored'::text;
+  exception when check_violation then null; end;
+  checks := checks + 1;
+  update public.user_looks set arrange = '{"spend":{"phone":[["tiles"]]}}' where user_id = viewer_u;
+  get diagnostics rc = row_count;
+  if rc <> 1 then failures := failures || 'a guest could not save their own card order'::text; end if;
+  checks := checks + 1;
+  begin update public.user_looks set arrange = jsonb_build_object('x', repeat('a', 9000)) where user_id = viewer_u; failures := failures || 'an oversized card order was stored'::text;
+  exception when check_violation then null; end;
+  checks := checks + 1;
+  begin update public.user_looks set arrange = '[]' where user_id = viewer_u; failures := failures || 'a card order that is not an object was stored'::text;
+  exception when check_violation then null; end;
+  reset role;
+
+  perform set_config('request.jwt.claims', c_owner, true);
+  set local role authenticated;
+  checks := checks + 1;
+  select count(*) into n from public.user_looks where user_id = viewer_u;
+  if n <> 0 then failures := failures || 'the trip owner can read a guest''s look'::text; end if;
+  checks := checks + 1;
+  update public.user_looks set look = '{}', arrange = '{}' where user_id = viewer_u;
+  get diagnostics rc = row_count;
+  if rc <> 0 then failures := failures || 'the trip owner changed a guest''s look'::text; end if;
+  checks := checks + 1;
+  delete from public.user_looks where user_id = viewer_u;
+  get diagnostics rc = row_count;
+  if rc <> 0 then failures := failures || 'the trip owner deleted a guest''s look'::text; end if;
+  reset role;
+
+  checks := checks + 1;
+  set local role anon;
+  begin perform 1 from public.user_looks; failures := failures || 'anon can read user_looks'::text;
   exception when insufficient_privilege then null; end;
   reset role;
 

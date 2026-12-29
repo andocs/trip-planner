@@ -1,0 +1,249 @@
+/* flights: styles for its look options (components/looks/flights/). Colours come from the tokens in globals.css. */
+
+/* Summary Strip and the other headers with their own title. The page h1 stays for screen readers. */
+.lk-flights-page:has(.lk-fstrip, .lk-fhead) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Gradient Pill direction label */
+.lk-label-gradient {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--rp, 999px);
+  background-image: linear-gradient(135deg, var(--teal), color-mix(in srgb, var(--teal) 45%, var(--chart-3)));
+  color: var(--teal-ink);
+}
+
+/* Soft Glow boarding pass. The glow is on the main part only, never on the stub. */
+.lk-pass-soft .lk-pass-main {
+  border-radius: calc(22px * var(--rs, 1)) calc(22px * var(--rs, 1)) 0 0;
+  background-image: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--chart-3) 18%, transparent), transparent 62%);
+}
+@media (min-width: 1024px) {
+  .lk-pass-soft .lk-pass-main {
+    border-radius: calc(22px * var(--rs, 1)) 0 0 calc(22px * var(--rs, 1));
+  }
+}
+.lk-pass-soft .lk-pass-label {
+  color: var(--teal);
+}
+.lk-pass-soft .lk-pass-perf {
+  border-color: color-mix(in srgb, var(--chart-3) 50%, var(--line-strong));
+}
+
+/* Ticket Rows transfers. These reach into SwipeRow's own boxes: the row is the element that is not the delete backdrop. */
+.lk-tickets > li > div {
+  overflow: hidden;
+  border-radius: calc(20px * var(--rs, 1));
+}
+.lk-tickets > li > div:not(.relative),
+.lk-tickets > li > div.relative > div:not([aria-hidden]) {
+  gap: 0;
+  padding-inline: 0;
+  align-items: stretch;
+  background: var(--soft);
+}
+.lk-tickets > li > div:not(.relative) > div,
+.lk-tickets > li > div.relative > div:not([aria-hidden]) > button {
+  gap: 0;
+  padding-block: 0;
+  align-items: stretch;
+}
+.lk-ticket-mode {
+  --mode: var(--chart-3);
+  background: color-mix(in srgb, var(--mode) 20%, var(--surface));
+  color: color-mix(in srgb, var(--mode) 60%, var(--ink));
+}
+.lk-ticket-mode[data-kind="car"] {
+  --mode: var(--chart-5);
+}
+.lk-ticket-mode[data-kind="other"] {
+  --mode: var(--chart-1);
+}
+
+/* Gradient Banner and Sticky headers */
+.lk-fbanner {
+  background-image: linear-gradient(135deg, var(--g1), var(--g2) 80%);
+}
+.lk-fsticky {
+  top: env(safe-area-inset-top);
+  background: color-mix(in srgb, var(--ground) 85%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+/* Rule Label direction heading */
+.lk-leg-rule::before,
+.lk-leg-rule::after {
+  content: "";
+  flex: 1;
+  min-width: 16px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--line-strong) 50%, transparent 0) 0 0 / 10px 3px repeat-x;
+}
+
+/* A night panel inside a light page (Board Stub, Cost Board). Used with the `dark` class: the aliases below are
+   resolved on :root, so they have to be declared again for the night values to reach them. */
+.lk-night {
+  --fg: var(--ink);
+  --fg-muted: var(--muted);
+  --surface-2: var(--soft);
+  --border: var(--line);
+  --primary: var(--accent);
+  --primary-fg: var(--accent-ink);
+  color: var(--ink);
+}
+
+/* Boarding pass looks that tint the card: round the two halves like the card itself. */
+:is(.lk-pass-board, .lk-pass-twotone, .lk-pass-airline) .lk-pass-main {
+  border-radius: calc(22px * var(--rs, 1)) calc(22px * var(--rs, 1)) 0 0;
+}
+:is(.lk-pass-board, .lk-pass-twotone) .lk-pass-stub {
+  border-radius: 0 0 calc(22px * var(--rs, 1)) calc(22px * var(--rs, 1));
+}
+@media (min-width: 1024px) {
+  :is(.lk-pass-board, .lk-pass-twotone, .lk-pass-airline) .lk-pass-main {
+    border-radius: calc(22px * var(--rs, 1)) 0 0 calc(22px * var(--rs, 1));
+  }
+  :is(.lk-pass-board, .lk-pass-twotone) .lk-pass-stub {
+    border-radius: 0 calc(22px * var(--rs, 1)) calc(22px * var(--rs, 1)) 0;
+  }
+}
+/* an idea's pass is only a ring: keep it visible around the filled halves */
+:is(.lk-pass-board, .lk-pass-twotone).ring-2 {
+  padding: 2px;
+}
+:is(.lk-pass-route, .lk-pass-board, .lk-pass-twotone) .lk-pass-fact {
+  background: color-mix(in srgb, var(--c-flight) 10%, var(--soft));
+}
+:is(.lk-pass-route, .lk-pass-board, .lk-pass-twotone) .lk-pass-main dt,
+:is(.lk-pass-route, .lk-pass-twotone) .lk-pass-label {
+  color: var(--teal);
+}
+
+/* Route Glow */
+.lk-pass-route .lk-pass-code:not(.line-through) {
+  color: color-mix(in srgb, var(--teal) 60%, var(--ink));
+}
+.lk-pass-route :is(.lk-pass-line, .lk-pass-perf) {
+  border-image: linear-gradient(90deg, transparent, var(--teal), transparent) 1;
+}
+@media (min-width: 1024px) {
+  .lk-pass-route .lk-pass-perf {
+    border-image: linear-gradient(180deg, transparent, var(--teal), transparent) 1;
+  }
+}
+
+/* Board Stub */
+.lk-pass-board .lk-pass-main {
+  background-image: linear-gradient(100deg, color-mix(in srgb, var(--c-flight) 16%, var(--surface)), var(--surface) 70%);
+}
+.lk-pass-board .lk-pass-stub {
+  background: var(--board);
+}
+.lk-pass-board .lk-pass-stub .font-mono {
+  color: var(--board-digit);
+}
+.lk-pass-board .lk-pass-perf {
+  border-color: color-mix(in srgb, var(--c-flight) 50%, var(--line-strong));
+}
+
+/* Two-Tone */
+.lk-pass-twotone .lk-pass-main {
+  background: color-mix(in srgb, var(--c-flight) 15%, var(--surface));
+}
+.lk-pass-twotone .lk-pass-stub {
+  background: var(--soft);
+}
+
+/* Airline Colour: one muted tone per airline (airline-tone.ts) */
+.lk-pass-airline {
+  --ac: var(--c-flight);
+}
+.lk-pass-airline[data-air="1"] {
+  --ac: var(--c-food);
+}
+.lk-pass-airline[data-air="2"] {
+  --ac: var(--c-stay);
+}
+.lk-pass-airline[data-air="3"] {
+  --ac: var(--c-transport);
+}
+.lk-pass-airline[data-air="4"] {
+  --ac: var(--c-sight);
+}
+.lk-pass-airline .lk-pass-main {
+  background-image: linear-gradient(110deg, color-mix(in srgb, var(--ac) 22%, transparent), transparent 58%);
+}
+.lk-pass-airline .lk-pass-code:not(.line-through) {
+  color: color-mix(in srgb, var(--ac) 55%, var(--ink));
+}
+.lk-pass-airline .lk-pass-fact {
+  background: color-mix(in srgb, var(--ac) 12%, var(--soft));
+}
+.lk-pass-airline .lk-pass-main dt,
+.lk-pass-airline .lk-pass-label {
+  color: color-mix(in srgb, var(--ac) 60%, var(--ink));
+}
+
+/* Status Stamp: the status chip (a button for editors, a plain badge for viewers) */
+.lk-pass-stamp .lk-pass-status {
+  margin: 4px 4px 0 0;
+}
+.lk-pass-stamp .lk-pass-status > span,
+.lk-pass-stamp .lk-pass-status > button > span {
+  border-radius: 6px;
+  background: transparent;
+  color: var(--c-food);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px currentColor;
+  font-family: var(--font-jetbrains), monospace;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-7deg);
+}
+
+/* Flap Cells */
+.lk-fd-cell {
+  background: linear-gradient(var(--board) 49%, var(--board-seam) 49% 51%, var(--board) 51%);
+}
+
+/* Table details: dotted dividers */
+.lk-fd-table > div + div {
+  background: linear-gradient(var(--line-strong) 50%, transparent 0) left / 3px 9px repeat-y;
+}
+
+/* Transfer looks built on SwipeRow: its row takes the colour of the panel it sits in. */
+.lk-xrows .bg-surface {
+  background: var(--row-bg, var(--surface));
+}
+/* Itinerary Legs: the dotted line runs behind the rows, so they are see-through until swiped. */
+.lk-xlegs {
+  position: relative;
+}
+.lk-xlegs::before {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 28px;
+  bottom: 28px;
+  width: 3px;
+  background: linear-gradient(var(--line-strong) 50%, transparent 0) 0 0 / 3px 10px repeat-y;
+}
+.lk-xlegs .bg-surface {
+  background: transparent;
+}
+.lk-xlegs .bg-danger + .bg-surface {
+  background: var(--surface);
+}
+/* Route Network: the wire between two places */
+.lk-xwire {
+  background: linear-gradient(var(--teal) 50%, transparent 0) 0 0 / 3px 10px repeat-y;
+}

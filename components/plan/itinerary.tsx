@@ -14,7 +14,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowUpDown, ArrowUpRight, CalendarPlus, Check, ChevronDown, Ellipsis, GripVertical, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowUpRight, CalendarPlus, ChevronDown, Ellipsis, GripVertical, Maximize2, Minimize2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -40,10 +40,8 @@ import {
   type DayGroup,
   type StayMark,
 } from "@/lib/itinerary";
-import type { Idea } from "@/lib/drafts";
-import { useIdeas } from "@/lib/queries/ideas";
+import { useLook } from "@/components/look";
 import { MapView, type MapStop } from "@/components/map/map-view";
-import { useImages, usePhotoUrls } from "@/lib/queries/images";
 import { freshCoords, usePlaceRefs } from "@/lib/queries/places";
 import { useMoveItems } from "@/lib/queries/itinerary";
 import { useDeleteRow, useRows, useUpdateRow } from "@/lib/queries/table";
@@ -52,14 +50,15 @@ import { useItineraryWeather } from "@/lib/queries/weather";
 import { useMedia } from "@/lib/use-media";
 import { useSheet } from "@/lib/use-sheet";
 import { cn } from "@/lib/utils";
-import { ideaForItem } from "@/lib/activity-details";
 import { AddHere } from "./add-here";
 import { CategoryMenu } from "./category-menu";
 import { MapStopCard } from "./map-stop-card";
 import type { ConnectorTarget } from "./connector-sheet";
-import { ConnectorRow, DaySplit, StayRow, StopCard } from "./itinerary-entries";
+import { ConnectorRow, DaySplit, StayRow, StopCard, TIMELINE } from "./itinerary-entries";
 import type { ActivityDefaults, ItineraryItem } from "./itinerary-sheet";
+import { ItineraryToolbar } from "./itinerary-toolbar";
 import { StopView } from "./stop-view";
+import { useStopPlaces } from "./use-stop-places";
 
 const ItinerarySheet = dynamic(() => import("./itinerary-sheet").then((m) => m.ItinerarySheet), { ssr: false });
 const ConnectorSheet = dynamic(() => import("./connector-sheet").then((m) => m.ConnectorSheet), { ssr: false });
@@ -115,11 +114,9 @@ export function Itinerary() {
   const { data: items = [], isPending } = useRows("itinerary_items");
   const stays = useStays();
   const weatherOn = useItineraryWeather(items, trip.start_date, trip.end_date);
-  const { ideas } = useIdeas();
-  const { byIdea: imagesBy } = useImages();
+  const { ideas, urlOf, placeOfItem, imagesOf } = useStopPlaces();
   const refs = usePlaceRefs();
   const removeRow = useDeleteRow("itinerary_items", "activity");
-  const urlOf = usePhotoUrls();
   const update = useUpdateRow("itinerary_items", "activity");
   const move = useMoveItems();
   const sheet = useSheet<ItineraryItem>();
@@ -133,6 +130,8 @@ export function Itinerary() {
   const [viewing, setViewing] = useState<ItineraryItem | null>(null);
   const wide = useMedia("(min-width: 1024px)");
   const [dragging, setDragging] = useState<string | null>(null);
+  // A clipping box that scrolls would stop the Sticky toolbar from sticking.
+  const sticky = useLook("itinerary").toolbar === "sticky";
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -146,10 +145,6 @@ export function Itinerary() {
   const len = tripLength(start, trip.end_date);
   const groups = groupDays(items, start, len);
   const marks = stayMarks(stays.data ?? [], start);
-  const ideaOf = new Map(ideas.map((i) => [i.key, i]));
-  /** The place an activity reads as: its board idea (with its own category details over it), or a stand-in from its own details. */
-  const placeOfItem = (item: ItineraryItem): Idea | undefined =>
-    ideaForItem(item, item.source_table && item.source_id ? ideaOf.get(`${item.source_table}:${item.source_id}`) : undefined);
   const progress = itineraryProgress(items);
   const draftCount = ideas.filter((i) => i.decision === "draft").length;
   const cities = [...new Set(items.map((i) => i.city).filter(Boolean) as string[])].sort();
@@ -250,9 +245,6 @@ export function Itinerary() {
     sheet.openAdd();
   };
 
-  /** An activity's own photos first, then those of the board idea it came from. */
-  const imagesOf = (item: ItineraryItem, idea?: Idea) => [...(imagesBy.get(`itinerary_items:${item.id}`) ?? []), ...(idea ? (imagesBy.get(idea.key) ?? []) : [])];
-
   const renderItem = (item: ItineraryItem, handle: ReactNode) => {
     if (!isStop(item))
       return <ConnectorRow item={item} currency={trip.home_currency} canEdit={canEdit && !editing} onOpen={() => setConnector({ kind: kindOf(item) as "commute" | "buffer", day: item.day, existing: item })} handle={handle} />;
@@ -349,10 +341,10 @@ export function Itinerary() {
   const dragged = dragging ? items.find((i) => i.id === dragging) : undefined;
 
   return (
-    <div className="-mx-4 -mt-4 lg:mx-0 lg:mt-0 lg:overflow-hidden lg:rounded-[28px] lg:bg-ground lg:shadow-card">
+    <div className={cn("-mx-4 -mt-4 lg:mx-0 lg:mt-0 lg:rounded-[calc(28px*var(--rs,1))] lg:bg-ground lg:shadow-card", sticky ? "lg:overflow-clip" : "lg:overflow-hidden")}>
       <header
         className={cn(
-          "relative flex flex-col overflow-hidden bg-[#12392f] px-4 pt-5 pb-14 text-white transition-[min-height] duration-300 ease-out motion-reduce:transition-none dark:bg-[#0f2a24] dark:text-[#e8f0ec] lg:px-8 lg:pt-8 lg:pb-16",
+          "relative flex flex-col overflow-hidden bg-board px-4 pt-5 pb-14 text-white transition-[min-height] duration-300 ease-out motion-reduce:transition-none dark:text-[#e3e9f0] lg:px-8 lg:pt-8 lg:pb-16",
           big ? "min-h-[480px] lg:min-h-[560px]" : view === "all" ? "min-h-[300px] lg:min-h-[340px]" : "min-h-[350px] lg:min-h-[380px]",
         )}
       >
@@ -377,7 +369,7 @@ export function Itinerary() {
         </div>
         {/* The shading under the title fades out when the map is enlarged, and back in when it is reduced. */}
         <div className={cn("pointer-events-none absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none", big ? "opacity-0" : "opacity-100")} aria-hidden>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#12392f] via-[#12392f]/55 to-transparent dark:from-[#0f2a24] dark:via-[#0f2a24]/55 lg:bg-gradient-to-r lg:from-[#12392f] lg:via-[#12392f]/70 lg:to-transparent lg:dark:from-[#0f2a24] lg:dark:via-[#0f2a24]/70" />
+          <div className="absolute inset-0 bg-gradient-to-b from-board via-board/55 to-transparent dark:from-board dark:via-board/55 lg:bg-gradient-to-r lg:from-board lg:via-board/70 lg:to-transparent lg:dark:from-board lg:dark:via-board/70" />
           <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_85%_0%,color-mix(in_srgb,var(--teal)_38%,transparent),transparent_60%)]" />
         </div>
         <div className="pointer-events-none relative min-w-0 pr-28">
@@ -391,7 +383,7 @@ export function Itinerary() {
           >
             {trip.name}
           </p>
-          <p className={cn("mt-1.5 text-sm text-[#b9d6cc]", big && "[text-shadow:0_1px_8px_rgb(0_0_0/0.65)]")}>
+          <p className={cn("mt-1.5 text-sm text-white/80", big && "[text-shadow:0_1px_8px_rgb(0_0_0/0.65)]")}>
             {[len ? `${len} days` : null, formatDateRange(trip.start_date, trip.end_date)].filter(Boolean).join(" · ")}
           </p>
         </div>
@@ -403,7 +395,7 @@ export function Itinerary() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Directions"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#12392f]/80 px-3 text-[15px] font-bold backdrop-blur-sm lg:px-4"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-board/80 px-3 text-[15px] font-bold backdrop-blur-sm lg:px-4"
             >
               <ArrowUpRight className="size-[18px]" strokeWidth={2.6} aria-hidden />
               <span className="hidden lg:inline">Directions</span>
@@ -420,7 +412,7 @@ export function Itinerary() {
               // Frame the stops again once the hero has finished growing or shrinking.
               window.setTimeout(() => setRefit((r) => r + 1), 360);
             }}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[#12392f]/80 px-3 text-[15px] font-bold backdrop-blur-sm lg:px-4"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-board/80 px-3 text-[15px] font-bold backdrop-blur-sm lg:px-4"
           >
             {big ? <Minimize2 className="size-[18px]" strokeWidth={2.6} aria-hidden /> : <Maximize2 className="size-[18px]" strokeWidth={2.6} aria-hidden />}
             <span className="hidden lg:inline">{big ? "Reduce map" : "Enlarge map"}</span>
@@ -442,14 +434,14 @@ export function Itinerary() {
                 }}
                 className={cn(
                   "pointer-events-auto inline-flex min-h-11 shrink-0 items-center rounded-full px-[18px] text-[15px] font-bold transition-colors motion-reduce:transition-none",
-                  on ? "bg-[#ffb400] text-[#1a1100]" : big ? "bg-[#12392f]/80 text-inherit backdrop-blur-sm" : "bg-white/15 text-inherit",
+                  on ? "bg-[#ffb400] text-[#1a1100]" : big ? "bg-board/80 text-inherit backdrop-blur-sm" : "bg-white/15 text-inherit",
                 )}
               >
                 {p.label}
               </button>
             );
           })}
-          <Link href="/places" className={cn("pointer-events-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-[18px] text-[15px] font-bold", big ? "bg-[#12392f]/80 backdrop-blur-sm" : "bg-white/15")}>
+          <Link href="/places" className={cn("pointer-events-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-[18px] text-[15px] font-bold", big ? "bg-board/80 backdrop-blur-sm" : "bg-white/15")}>
             Drafts
             {draftCount > 0 && <span className="font-mono text-xs opacity-85">{draftCount}</span>}
           </Link>
@@ -470,7 +462,7 @@ export function Itinerary() {
                   }}
                   className={cn(
                     "pointer-events-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-bold transition-colors motion-reduce:transition-none",
-                    on ? "bg-[#ffb400] text-[#1a1100]" : big ? "bg-[#12392f]/80 backdrop-blur-sm" : "bg-white/15",
+                    on ? "bg-[#ffb400] text-[#1a1100]" : big ? "bg-board/80 backdrop-blur-sm" : "bg-white/15",
                   )}
                 >
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/25 font-mono text-xs">{number.get(it.id)}</span>
@@ -499,36 +491,17 @@ export function Itinerary() {
         )}
       </header>
 
-      <div className="relative z-[1] -mt-8 rounded-t-[28px] bg-ground px-4 pt-5 pb-8 lg:mt-0 lg:rounded-none lg:px-8">
-        <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-fg-muted">{progress.total ? `${progress.done} of ${progress.total} done` : "Nothing planned yet"}</p>
-            {missing > 0 && (
-              <p className="text-[13px] text-fg-muted">
-                {missing} {missing === 1 ? "stop has" : "stops have"} no map position yet.
-              </p>
-            )}
-          </div>
-          <EditOnly>
-            <div className="flex items-center gap-2">
-              {!nothing && (
-                <Button size="sm" variant={reorder ? "primary" : "secondary"} aria-pressed={reorder} onClick={() => setReorder((v) => !v)}>
-                  {reorder ? <Check className="size-[18px]" strokeWidth={2.8} aria-hidden /> : <ArrowUpDown className="size-[18px]" aria-hidden />}
-                  {reorder ? "Done" : "Reorder"}
-                </Button>
-              )}
-              {!reorder && (
-                <CategoryMenu heading="Add which kind of activity?" align="end" onPick={(type) => addToDay(null, type)}>
-                  <Button size="sm" variant="secondary">
-                    <CalendarPlus className="size-4" aria-hidden />
-                    Add
-                    <ChevronDown className="size-4" aria-hidden />
-                  </Button>
-                </CategoryMenu>
-              )}
-            </div>
-          </EditOnly>
-        </div>
+      <div className="relative z-[1] -mt-8 rounded-t-[calc(28px*var(--rs,1))] bg-ground px-4 pt-5 pb-8 lg:mt-0 lg:rounded-none lg:px-8">
+        <ItineraryToolbar
+          done={progress.done}
+          total={progress.total}
+          missing={missing}
+          days={planned.length}
+          nothing={nothing}
+          reorder={reorder}
+          onReorder={() => setReorder((v) => !v)}
+          onAdd={(type) => addToDay(null, type)}
+        />
 
         {editing && (
           <p className="mb-4 flex items-start gap-2 text-[13px] text-fg-muted">
@@ -556,7 +529,7 @@ export function Itinerary() {
           <>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(e: DragStartEvent) => setDragging(String(e.active.id))} onDragCancel={() => setDragging(null)} onDragEnd={onDragEnd}>
             <SortableContext items={shown.map((x) => x.id)} strategy={verticalListSortingStrategy}>
-              <ol className="relative before:absolute before:top-6 before:bottom-6 before:left-[19px] before:border-l-[3px] before:border-dotted before:border-line-strong">{list}</ol>
+              <ol className={TIMELINE}>{list}</ol>
             </SortableContext>
             <DragOverlay>
               {dragged ? (

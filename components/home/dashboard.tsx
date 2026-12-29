@@ -3,6 +3,8 @@
 import { ExternalLink, Check, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { use } from "react";
+import { PreviewContext } from "@/components/looks/preview-context";
 import { EditOnly, useTrip } from "@/components/trip-gate";
 import { Board } from "@/components/ui/flap-digits";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -27,12 +29,22 @@ const MapView = dynamic(() => import("@/components/map/map-view").then((m) => m.
 
 const whole = (n: number) => Math.round(n).toLocaleString("en-US");
 
+type Insets = { top: number; right: number; bottom: number; left: number };
+
+/** The "Planned 5,000 of 10,000. ..." sentence under the budget numbers. */
+export function plannedSentence(budget: Budget): string {
+  if (budget.budget <= 0) return "Set a budget to see how much is planned.";
+  const rest =
+    budget.unplanned >= 0 ? `${whole(budget.unplanned)} still to plan.` : `${whole(-budget.unplanned)} over budget.`;
+  return `Planned ${whole(budget.planned)} of ${whole(budget.budget)}. ${rest}`;
+}
+
 /** Days to go, then "Day X of N", then "Trip completed". Date-only comparison, so no timezone off-by-one. */
-function CountChip() {
+export function useCountdown(): { big: string; small: string; calm: boolean } {
   const trip = useTrip();
   const today = useClientValue(localISODate, null);
   const c = today ? daysToGo(today, trip.start_date, trip.end_date) : null;
-  const [big, small, calm] = !c
+  const [big, small, calm]: [string, string, boolean] = !c
     ? [" ", " ", true]
     : c.kind === "before"
       ? [String(c.n), c.n === 1 ? "day to go" : "days to go", false]
@@ -41,6 +53,11 @@ function CountChip() {
         : c.kind === "after"
           ? ["✓", "Trip completed", true]
           : ["–", "Set your dates", true];
+  return { big, small, calm };
+}
+
+function CountChip() {
+  const { big, small, calm } = useCountdown();
   return (
     <div
       className={cn(
@@ -78,7 +95,14 @@ export function TripTitle({ travelers }: { travelers: { name: string }[] }) {
 }
 
 /** A picture of the route: no dragging or zooming, so it never traps the page scroll. */
-export function RouteMap({ bottomInset }: { bottomInset: number }) {
+export function RouteMap({
+  bottomInset,
+  insets,
+}: {
+  bottomInset: number;
+  /** For a hero that covers more of the map: the space its panels take, per screen size. */
+  insets?: { desktop: Insets; phone: Insets };
+}) {
   const { data: dests = [] } = useRows("destinations", bySort);
   const desktop = useMedia("(min-width: 1024px)");
   const stops = dests
@@ -92,7 +116,9 @@ export function RouteMap({ bottomInset }: { bottomInset: number }) {
       className="map-lift"
       label="Route map"
       insets={
-        desktop ? { top: 48, right: 48, bottom: bottomInset, left: 48 } : { top: 56, right: 24, bottom: 56, left: 24 }
+        desktop
+          ? (insets?.desktop ?? { top: 48, right: 48, bottom: bottomInset, left: 48 })
+          : (insets?.phone ?? { top: 56, right: 24, bottom: 56, left: 24 })
       }
     />
   );
@@ -129,15 +155,7 @@ export function BudgetBlock({ budget }: { budget: Budget }) {
       </div>
       <div className="space-y-1.5">
         <Progress value={budget.plannedPercent} tone="teal" label="Budget planned" className="h-1.5" />
-        <p className="text-xs text-fg-muted">
-          {budget.budget > 0
-            ? `Planned ${whole(budget.planned)} of ${whole(budget.budget)}. ${
-                budget.unplanned >= 0
-                  ? `${whole(budget.unplanned)} still to plan.`
-                  : `${whole(-budget.unplanned)} over budget.`
-              }`
-            : "Set a budget to see how much is planned."}
-        </p>
+        <p className="text-xs text-fg-muted">{plannedSentence(budget)}</p>
       </div>
       <div>
         <Progress value={budget.percent} tone="coral" label="Budget used" className="h-2" />
@@ -213,6 +231,7 @@ export function routeUrl(dests: { city: string; country: string | null }[]) {
 /** The stops as a list: always there, whether or not the map works. */
 export function StopsCard({ className }: { className?: string }) {
   const { data: dests = [], isPending } = useRows("destinations", bySort);
+  const preview = use(PreviewContext);
   if (isPending) return <Skeleton className={cn("h-32", className)} />;
   return (
     <Card className={className}>
@@ -242,7 +261,7 @@ export function StopsCard({ className }: { className?: string }) {
         </p>
       ) : (
         <ol className="mt-1 divide-y divide-border">
-          {dests.map((d, i) => (
+          {(preview ? dests.slice(0, 3) : dests).map((d, i) => (
             <li key={d.id} className="flex min-h-14 items-center gap-3 py-2">
               <span
                 className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-ground"

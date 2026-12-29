@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useLook } from "@/components/look";
 import { useTrip } from "@/components/trip-gate";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -27,7 +28,7 @@ import {
 } from "@/lib/schemas";
 import { isValidTimezone, zoneOrDefault } from "@/lib/timezones";
 import { TimezoneSelect } from "@/components/ui/timezone-select";
-import { errorMessage } from "@/lib/utils";
+import { cn, errorMessage } from "@/lib/utils";
 
 const TripSchema = z
   .object({
@@ -85,6 +86,18 @@ export function TripForm() {
   });
   const rate = Number(rateStr);
   const len = tripLength(start || null, end || null);
+  // "Compact grid": two fields a row. The rows marked col-span-2 stay full width (no effect in today's stacked form).
+  const style = useLook("settings").tripform;
+  const compact = style === "compact";
+  // The other field looks are only CSS, so picking one never remounts the form (an unsaved edit stays).
+  const formClass = compact
+    ? "look-compact-form grid grid-cols-2 items-start gap-3.5"
+    : cn(
+        "space-y-5",
+        style === "soft" && "look-soft-form",
+        style === "rows" && "look-rows-form",
+        style === "underline" && "look-underline-form",
+      );
 
   async function fetchLiveRate() {
     setFetchingRate(true);
@@ -119,15 +132,19 @@ export function TripForm() {
 
   return (
     <Card>
-      <form onSubmit={onSubmit} className="space-y-5" noValidate>
-        <CardTitle>Trip</CardTitle>
+      <form
+        onSubmit={onSubmit}
+        className={formClass}
+        noValidate
+      >
+        <CardTitle className="col-span-2">Trip</CardTitle>
         <Field label="Trip name" error={errors.name?.message}>
           {(p) => <Input {...p} {...register("name")} autoComplete="off" />}
         </Field>
         <Field label="Destination" error={errors.destination?.message}>
           {(p) => <Input {...p} {...register("destination")} placeholder="e.g. Vietnam" autoComplete="off" />}
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2 grid grid-cols-2 gap-3">
           <Field label="Start" error={errors.start_date?.message}>
             {(p) => <Input {...p} type="date" {...register("start_date")} />}
           </Field>
@@ -136,13 +153,13 @@ export function TripForm() {
           </Field>
         </div>
         {len !== null && (
-          <p className="-mt-2 text-sm text-fg-muted">
+          <p className={cn("col-span-2 text-sm text-fg-muted", !compact && "-mt-2")}>
             {len} {len === 1 ? "day" : "days"} · {len - 1} {len - 1 === 1 ? "night" : "nights"}
           </p>
         )}
 
-        <CardTitle className="pt-2">Money</CardTitle>
-        <div className="grid grid-cols-2 gap-3">
+        <CardTitle className="col-span-2 pt-2">Money</CardTitle>
+        <div className="col-span-2 grid grid-cols-2 gap-3">
           <Field label="Home currency" error={errors.home_currency?.message}>
             {(p) => (
               <Input
@@ -175,6 +192,7 @@ export function TripForm() {
         </datalist>
 
         <Field
+          className="col-span-2"
           label={`Exchange rate: 1 ${foreign.toUpperCase() || "foreign"} = ? ${home.toUpperCase() || "home"}`}
           error={errors.rate?.message}
           hint={
@@ -227,7 +245,7 @@ export function TripForm() {
           ))}
         </datalist>
 
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="col-span-2 flex justify-end gap-2 pt-1">
           {formState.isDirty && (
             <Button type="button" variant="ghost" onClick={() => reset(toForm(trip))}>
               Discard

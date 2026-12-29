@@ -642,6 +642,18 @@ async function main() {
       check("a visitor with no session cannot run can_use_presence", !!anonCall.error);
     }
 
+    // Migration 37: a look is private to its account, guests included.
+    {
+      const me = v.data.user!.id;
+      check("a guest can save their own look", !(await viewer.from("user_looks").upsert({ user_id: me, look: { home: { money: "ring" } } })).error);
+      check("a guest can read their own look", ((await viewer.from("user_looks").select("look")).data ?? []).length === 1);
+      check("the trip owner cannot read a guest's look", ((await owner.from("user_looks").select("look").eq("user_id", me)).data ?? []).length === 0);
+      check("the trip owner cannot change a guest's look", ((await owner.from("user_looks").update({ look: {} }).eq("user_id", me).select()).data ?? []).length === 0);
+      check("a guest can save their own card order", !(await viewer.from("user_looks").upsert({ user_id: me, arrange: { spend: { phone: [["tiles"]] } } })).error);
+      check("the trip owner cannot read a guest's card order", ((await owner.from("user_looks").select("arrange").eq("user_id", me)).data ?? []).length === 0);
+      check("nobody can save a look for someone else", !!(await stranger.from("user_looks").insert({ user_id: me })).error);
+    }
+
     const nt = await owner.rpc("regenerate_invite", { p_trip: tripId });
     check("owner can replace the link", !nt.error && !!nt.data);
     check(

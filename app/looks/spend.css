@@ -1,0 +1,185 @@
+/* spend: styles for its look options (components/looks/spend/). Colours come from the tokens in globals.css. */
+
+.sp-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 1.25rem 1.125rem;
+  border-radius: calc(1.5rem * var(--rs, 1));
+  color: white;
+  background: linear-gradient(135deg, var(--board), color-mix(in srgb, var(--teal) 45%, var(--board)));
+}
+@media (min-width: 1024px) {
+  .sp-banner {
+    padding: 1.75rem 1.875rem;
+  }
+}
+
+/* Payer filter buttons */
+.sp-pill {
+  display: inline-flex;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.875rem;
+  border-radius: var(--rp, 999px);
+  background: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.sp-pill-avatar {
+  padding: 0;
+}
+.sp-pill[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--teal) 32%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--teal);
+}
+
+/* Sticky header: a slim bar that stays on screen. */
+.sp-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 0.375rem;
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+/* Sticky filter chips; they sit below the sticky header when both are picked. */
+.sp-chips-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-block: 0.5rem;
+  background: var(--surface);
+}
+body:has(.sp-sticky-head) .sp-chips-sticky {
+  top: 4rem;
+}
+
+/* Budget: the gradient card and the small flap digits. */
+.sp-gradient {
+  color: white;
+  background: linear-gradient(135deg, var(--board), color-mix(in srgb, var(--teal) 45%, var(--board)));
+}
+.sp-flap {
+  display: grid;
+  width: 1.125rem;
+  height: 1.875rem;
+  place-items: center;
+  border-radius: calc(0.3125rem * var(--rs, 1));
+  background: linear-gradient(var(--board) 48%, var(--board-seam) 48% 52%, var(--board) 52%);
+  box-shadow: 0 1px 3px var(--board-seam);
+}
+
+/* Category tiles */
+.sp-cat-tile {
+  border-radius: calc(1.125rem * var(--rs, 1));
+  background: color-mix(in srgb, var(--c) 13%, var(--surface));
+}
+
+/* Paper receipt: the same light paper in both themes, so the text tokens are pinned to dark inside it. */
+.sp-paper {
+  --surface: color-mix(in srgb, var(--board-digit) 9%, white);
+  --surface-2: color-mix(in srgb, var(--board-digit) 18%, white);
+  --fg: var(--board);
+  --fg-muted: color-mix(in srgb, var(--board) 75%, white);
+  padding: 1rem;
+  border-radius: calc(0.375rem * var(--rs, 1));
+  background: var(--surface);
+  color: var(--fg);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+}
+.sp-leader {
+  min-width: 0.75rem;
+  flex: 1;
+  border-bottom: 2px dotted color-mix(in srgb, currentColor 35%, transparent);
+}
+.sp-tear {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 2px dashed color-mix(in srgb, currentColor 35%, transparent);
+}
+/* The perforation above a transfer pass's stub. */
+.sp-stub {
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
+  border-top: 2px dashed color-mix(in srgb, white 35%, transparent);
+}
+
+/* Expense rows in the By Day, Tape, Timeline and Ledger looks. */
+.sp-paper .sp-row .min-h-14,
+.sp-ledger .sp-row .min-h-14 {
+  min-height: 2.75rem;
+}
+.sp-zebra .sp-row .bg-surface.min-h-14 {
+  padding-inline: 0.625rem;
+}
+.sp-zebra .sp-row:nth-child(even) .bg-surface.min-h-14 {
+  background: var(--soft);
+}
+.sp-ledger .sp-row .bg-surface.min-h-14 {
+  padding-inline: 0.25rem;
+}
+
+/* Timeline: a dotted line through the category dots, one segment per row. */
+.sp-rail {
+  position: relative;
+  display: flex;
+  width: 1.25rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  margin-block: -0.5rem;
+}
+.sp-rail::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - 1px);
+  border-left: 3px dotted var(--line-strong);
+}
+.sp-rail > * {
+  position: relative;
+  width: 1rem;
+  height: 1rem;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+.sp-line .sp-row:first-child .sp-rail::before {
+  top: 50%;
+}
+.sp-line .sp-row:last-child .sp-rail::before {
+  bottom: 50%;
+}
+
+/* Expense cards: the swipe row's own surface takes the card colour. */
+.sp-card > div {
+  overflow: hidden;
+  border-radius: calc(1.25rem * var(--rs, 1));
+}
+.sp-card .bg-surface.min-h-14 {
+  background: var(--soft);
+  padding: 0.25rem 0.5rem;
+}
+.sp-card,
+.sp-card > div,
+.sp-card .bg-surface.min-h-14 {
+  height: 100%;
+}
+.sp-tile {
+  display: grid;
+  width: 2.625rem;
+  height: 2.625rem;
+  flex: none;
+  place-items: center;
+  border-radius: calc(0.875rem * var(--rs, 1));
+  background: color-mix(in srgb, var(--c) 24%, var(--surface));
+  color: color-mix(in srgb, var(--c) 65%, var(--ink));
+}

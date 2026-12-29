@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
+import { PreviewContext } from "@/components/looks/preview-context";
 import { MapFallback } from "@/components/map/map-fallback";
 import { claimMap, markMapFailed, releaseMap, updateMap, useSharedMapField } from "@/components/map/shared-map";
 import { cn } from "@/lib/utils";
@@ -65,7 +66,8 @@ export function MapView({ className, requireContent = false, raiseNote = false, 
   const box = useRef<HTMLDivElement>(null);
   const [armed, setArmed] = useState(false);
   const empty = requireContent && scene.stops.length === 0 && !scene.places?.length && !scene.pin;
-  const stand = !KEY || failed || empty;
+  const preview = use(PreviewContext); // a Settings preview never creates a (billed) Google map
+  const stand = !KEY || failed || empty || preview;
 
   // Google calls this global when the key or referrer is refused after the script has loaded.
   useEffect(() => {
