@@ -114,6 +114,8 @@ export function MapView({ className, requireContent = false, raiseNote = false, 
     if (armed && !stand) updateMap(owner, scene);
   });
 
-  if (stand) return <MapFallback className={className} raiseNote={raiseNote} />;
+  // Nothing to draw is not a broken map: say what is missing.
+  const note = KEY && !failed && empty && !preview ? "No places with a map position yet." : undefined;
+  if (stand) return <MapFallback className={className} raiseNote={raiseNote} note={note} />;
   return <div ref={box} className={cn("absolute inset-0 bg-[var(--sea)]", className)} />;
 }

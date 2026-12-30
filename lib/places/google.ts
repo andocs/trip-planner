@@ -1,7 +1,7 @@
 import "server-only";
 
-import { DETAILS_MASK, SEARCH_MASK, tierOf } from "./fields";
-import { DetailsResponse, PhotoMediaResponse, keylessPhotoUri, toCards } from "./normalize";
+import { DETAILS_MASK, POSITION_MASK, SEARCH_MASK, tierOf } from "./fields";
+import { DetailsResponse, PhotoMediaResponse, PositionResponse, keylessPhotoUri, toCards } from "./normalize";
 import { QUERY, type SearchBody } from "./schemas";
 import type { GooglePhoto, PlaceCard, PlaceDetails, PlacesErrorCode } from "./types";
 
@@ -75,6 +75,15 @@ export async function placeDetails(placeId: string): Promise<PlaceDetails> {
   if (!parsed.success) throw new PlacesError("unavailable");
   const hours = parsed.data.regularOpeningHours;
   return { id: placeId, weekdayText: hours?.weekdayDescriptions ?? [], openNow: hours?.openNow ?? null };
+}
+
+/** Where a saved place is now. The answer may be kept for 30 days, like the position saved from a search. */
+export async function placePosition(placeId: string): Promise<{ lat: number; lng: number }> {
+  tierOf(POSITION_MASK);
+  const parsed = PositionResponse.safeParse(await call(`/v1/places/${encodeURIComponent(placeId)}`, { method: "GET", mask: POSITION_MASK }));
+  if (!parsed.success) throw new PlacesError("unavailable");
+  const { latitude, longitude } = parsed.data.location;
+  return { lat: Math.round(latitude * 1e6) / 1e6, lng: Math.round(longitude * 1e6) / 1e6 };
 }
 
 /** One Place Photos media call (Photos SKU). Returns the short-lived keyless photoUri. */

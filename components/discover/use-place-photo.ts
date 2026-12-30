@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { useAppSettings } from "@/lib/queries/app-settings";
 import { useGooglePhoto, useWikiPhoto } from "@/lib/queries/places";
 import type { PlaceCard } from "@/lib/places/types";
 
@@ -33,11 +34,12 @@ export type PlacePhoto =
 
 /**
  * Wikimedia first (free), then Google. The Google photo is a scarce, billed call, so it is only requested when
- * `google` is true (the owner opened the place) and no free photo exists.
+ * `google` is true (the owner opened the place), no free photo exists and the admin has Google photos switched on.
  */
 export function usePlacePhoto(card: PlaceCard, { enabled, google }: { enabled: boolean; google: boolean }): PlacePhoto {
   const wiki = useWikiPhoto(card, enabled);
-  const wantGoogle = google && wiki.isSuccess && !wiki.data && !!card.photo;
+  const { googlePhotos } = useAppSettings();
+  const wantGoogle = googlePhotos && google && wiki.isSuccess && !wiki.data && !!card.photo;
   const g = useGooglePhoto(card.photo?.name, wantGoogle);
 
   if (wiki.data)

@@ -965,6 +965,12 @@ export type Database = {
           },
         ]
       }
+      app_settings: {
+        Row: { singleton: boolean; discover_enabled: boolean; google_photos_enabled: boolean; updated_at: string }
+        Insert: { singleton?: boolean; discover_enabled?: boolean; google_photos_enabled?: boolean; updated_at?: string }
+        Update: { singleton?: boolean; discover_enabled?: boolean; google_photos_enabled?: boolean; updated_at?: string }
+        Relationships: []
+      }
       user_looks: {
         Row: { user_id: string; look: Json; arrange: Json; updated_at: string }
         Insert: { user_id: string; look?: Json; arrange?: Json; updated_at?: string }

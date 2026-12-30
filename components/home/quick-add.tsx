@@ -26,7 +26,7 @@ export function QuickAdd({ budget }: { budget: Budget }) {
         label="Add"
         menu
         aria-label="Quick add"
-        className="fixed top-6 right-10 z-30"
+        className="fixed top-6 right-[max(2.5rem,calc((100vw-2560px)/2+2.5rem))] z-30"
         onPointerEnter={() => void import("./quick-add-menu")}
         onClick={open}
       />

@@ -313,7 +313,7 @@ export function StayCard({
 }
 
 const LAYOUTS = {
-  current: "grid gap-4 lg:grid-cols-3 lg:gap-5",
+  current: "grid gap-4 lg:grid-cols-3 lg:gap-5 2xl:grid-cols-4 min-[2200px]:grid-cols-5",
   twoup: "grid gap-4 sm:grid-cols-2 lg:gap-5",
   fourup: "grid [&>li]:min-w-0 [&_article]:w-full gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
   mosaic: "grid [&>li]:min-w-0 [&_article]:w-full grid-flow-dense gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:[&>li:first-child]:col-span-2 sm:[&>li:first-child]:row-span-2",

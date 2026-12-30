@@ -13,6 +13,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 import { PreviewContext } from "@/components/looks/preview-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,7 +71,7 @@ export function ArrangeKebab({ className }: { className?: string }) {
         aria-label="Page options"
         data-arrange-kebab
         className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-full bg-surface text-fg shadow-float before:absolute before:-inset-1.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-fg inset-ring-2 inset-ring-fg-muted before:absolute before:-inset-1.5 lg:size-10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
           !className?.includes("absolute") && "relative",
           className,
         )}
@@ -135,15 +136,28 @@ export function Board({
   const preview = use(PreviewContext);
   const device = useDevice();
   const userId = useUser().data?.id;
-  const saved = useSavedArrange(userId).data;
+  const order = useSavedArrange(userId);
+  const saved = order.data;
   const visible = cards.filter((c) => device !== "phone" || !c.phoneHidden);
   const setCan = ctx?.setCan;
-  const can = active && !!saved && visible.length > 1;
+  // Shown even when the saved order can't be loaded: a menu that is silently missing can't be explained.
+  const can = active && !!userId && visible.length > 1;
   useEffect(() => {
     if (!active || !setCan) return;
     setCan(can);
     return () => setCan(false);
   }, [active, can, setCan]);
+
+  // Arranging without the saved order would overwrite the other pages' arrangements, so it says why and stops.
+  const blocked = !!ctx?.arranging && active && !saved && order.isError;
+  const stop = ctx?.stop;
+  const { refetch } = order;
+  useEffect(() => {
+    if (!blocked || !stop) return;
+    stop();
+    toast.error("Couldn't load your card order", { description: "Try again in a moment. If it keeps happening, the database may need an update." });
+    void refetch();
+  }, [blocked, stop, refetch]);
 
   const custom = device && !preview ? saved?.[name]?.[device] : undefined;
   const arranging = !!ctx?.arranging && active && !!saved && !!userId && !!device;

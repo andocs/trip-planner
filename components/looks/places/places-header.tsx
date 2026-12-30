@@ -19,23 +19,24 @@ const TABS: Record<string, [string, string?]> = {
 
 export type PlacesTab = "board" | "discover";
 
-/** The Places title row and the Board / Discover tabs, in the account's header look. No tabs without `canEdit`. */
+/** The Places title row and the Board / Discover tabs, in the account's header look. No tabs without `discover`. */
 export function PlacesHeader({
   ideas,
   action,
   tab,
   onTab,
-  canEdit,
+  discover,
 }: {
   ideas: Idea[];
   action: ReactNode;
   tab: PlacesTab;
   onTab: (t: PlacesTab) => void;
-  canEdit: boolean;
+  /** False hides the tabs: a viewer, or Discover switched off. */
+  discover: boolean;
 }) {
   const look = useLook("places").header ?? "current";
   const banner = look === "banner";
-  const tabs = canEdit && (
+  const tabs = discover && (
     <Segmented<PlacesTab>
       label="Places section"
       value={tab}

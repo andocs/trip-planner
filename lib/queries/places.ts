@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { useTrip } from "@/components/trip-gate";
 import { ideaKey, type IdeaTable } from "@/lib/drafts";
@@ -131,6 +132,52 @@ export function freshCoords(r: PlaceRef | undefined, now = Date.now()): { lat: n
   if (!r || r.lat === null || r.lng === null || !r.coords_at) return null;
   return now - new Date(r.coords_at).getTime() < COORD_DAYS * 86_400_000 ? { lat: r.lat, lng: r.lng } : null;
 }
+
+/** Places already asked about on this page, so a place Google can't find is not paid for again and again. */
+const asked = new Set<string>();
+
+/**
+ * Asks Google again for the positions that have passed the 30-day limit, and saves them for another 30 days. Without
+ * this the Itinerary map would go blank a month after the places were saved. Only the owner's browser does it (the route
+ * refuses anyone else), one place at a time, and it stops at the first sign of a limit, a missing key or an outage.
+ */
+export function useRefreshPositions(refs: PlaceRef[], enabled: boolean) {
+  const trip = useTrip();
+  const qc = useQueryClient();
+  const due = enabled ? [...new Map(refs.map((r) => [r.id, r])).values()].filter((r) => !freshCoords(r) && !asked.has(r.id)) : [];
+  const key = due.map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    void (async () => {
+      let saved = 0;
+      let failed = 0;
+      for (const r of due.slice(0, REFRESH_AT_ONCE)) {
+        if (!live) break;
+        if (asked.has(r.id)) continue;
+        asked.add(r.id);
+        try {
+          const at = await post<{ lat: number; lng: number }>("/api/places/position", { placeId: r.place_id });
+          const { error } = await getSupabase().from("place_refs").update({ ...at, coords_at: new Date().toISOString() }).eq("id", r.id);
+          if (error) break;
+          saved++;
+          failed = 0;
+        } catch (e) {
+          // One place Google no longer knows is skipped; anything else, or two in a row, ends the round.
+          if (!(e instanceof PlacesClientError) || e.code !== "unavailable" || ++failed > 1) break;
+        }
+      }
+      if (saved) void qc.invalidateQueries({ queryKey: qk.table("place_refs", trip.id) });
+    })();
+    return () => {
+      live = false;
+    };
+    // `key` stands for the list of places, which is a new array on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, trip.id, qc]);
+}
+/** The database allows 30 reserved calls a minute; the rest follow on the next visit. */
+const REFRESH_AT_ONCE = 25;
 
 const TABLE: Record<PlaceKind, IdeaTable> = { sight: "attractions", food: "food_places", stay: "hotel_ideas" };
 

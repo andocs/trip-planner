@@ -27,6 +27,9 @@ const GPlace = z.object({
 
 export const SearchResponse = z.object({ places: z.array(z.unknown()).optional() });
 export const DetailsResponse = z.object({ id: z.string().optional(), regularOpeningHours: Hours.optional() });
+export const PositionResponse = z.object({
+  location: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }),
+});
 export const PhotoMediaResponse = z.object({ photoUri: z.string().optional() });
 
 const PRICE: Record<string, number> = {

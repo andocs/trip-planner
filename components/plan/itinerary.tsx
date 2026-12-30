@@ -42,9 +42,10 @@ import {
 } from "@/lib/itinerary";
 import { useLook } from "@/components/look";
 import { MapView, type MapStop } from "@/components/map/map-view";
-import { freshCoords, usePlaceRefs } from "@/lib/queries/places";
+import { freshCoords, usePlaceRefs, useRefreshPositions } from "@/lib/queries/places";
 import { useMoveItems } from "@/lib/queries/itinerary";
 import { useDeleteRow, useRows, useUpdateRow } from "@/lib/queries/table";
+import { useIsAdmin } from "@/lib/queries/trip";
 import { useStays } from "@/lib/queries/stays";
 import { useItineraryWeather } from "@/lib/queries/weather";
 import { useMedia } from "@/lib/use-media";
@@ -116,6 +117,12 @@ export function Itinerary() {
   const weatherOn = useItineraryWeather(items, trip.start_date, trip.end_date);
   const { ideas, urlOf, placeOfItem, imagesOf } = useStopPlaces();
   const refs = usePlaceRefs();
+  const isAdmin = useIsAdmin().data === true;
+  // Saved positions last 30 days: ask again for the places on this itinerary, or its map would empty itself.
+  useRefreshPositions(
+    items.flatMap((i) => (isStop(i) && i.source_table && i.source_id ? (refs.byIdea.get(`${i.source_table}:${i.source_id}`) ?? []) : [])),
+    isAdmin && canEdit,
+  );
   const removeRow = useDeleteRow("itinerary_items", "activity");
   const update = useUpdateRow("itinerary_items", "activity");
   const move = useMoveItems();

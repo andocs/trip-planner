@@ -88,3 +88,15 @@ test("viewer: can arrange their own cards", async ({ page }) => {
   await open(page);
   await expect(page.locator("[data-arrange-id]")).toHaveCount(2);
 });
+
+test("the menu is still there when the saved order can't be loaded, and says so", async ({ page }) => {
+  await createFakeSupabase({ withSeed: true, role: "owner" }).install(page);
+  await page.route(/\/rest\/v1\/user_looks/, (route) =>
+    route.fulfill({ status: 404, json: { code: "PGRST205", message: "Could not find the table", details: null, hint: null } }),
+  );
+  await page.goto("/spend");
+  await page.getByRole("button", { name: "Page options" }).click();
+  await page.getByRole("menuitem", { name: "Arrange cards" }).click();
+  await expect(page.getByText("Couldn't load your card order")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Page options" })).toBeVisible();
+});

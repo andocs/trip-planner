@@ -40,7 +40,7 @@ export type WikiPhoto = {
 export type GooglePhoto = { uri: string; authors: PhotoAuthor[] };
 
 /** Error codes the routes return. Messages are written for the owner and never contain Google's own text. */
-export type PlacesErrorCode = "not_configured" | "cap" | "rate" | "unavailable" | "bad_request" | "forbidden";
+export type PlacesErrorCode = "not_configured" | "cap" | "rate" | "unavailable" | "bad_request" | "forbidden" | "off";
 
 export const PLACES_MESSAGES: Record<PlacesErrorCode, string> = {
   not_configured: "Suggestions aren't set up yet.",
@@ -49,6 +49,7 @@ export const PLACES_MESSAGES: Record<PlacesErrorCode, string> = {
   unavailable: "Couldn't reach Google Maps. Your board and itinerary are fine.",
   bad_request: "That request wasn't valid.",
   forbidden: "Only the trip owner can use suggestions.",
+  off: "This is turned off in Settings, under App.",
 };
 
 export const KIND_LABEL: Record<PlaceKind, string> = { sight: "Sights", food: "Food", stay: "Stays" };
