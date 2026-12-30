@@ -580,6 +580,8 @@ export function createFakeSupabase(
   let socket: WebSocketRoute | undefined;
   let channel: { topic: string; bindings: Binding[] } | undefined;
   let presenceTopic: string | undefined;
+  let presenceJoins = 0;
+  let presenceState: object = {};
 
   function onSocket(ws: WebSocketRoute) {
     socket = ws;
@@ -595,7 +597,9 @@ export function createFakeSupabase(
         ws.send(JSON.stringify([joinRef, ref, topic, "phx_reply", { status: "ok", response }]));
       if (event === "phx_join" && topic.startsWith("realtime:presence:")) {
         presenceTopic = topic; // the "who is here" channel: keep it apart from the data channel
+        presenceJoins++;
         reply({});
+        sendPresence(); // like the real server: every join gets the current list, a second join too
       } else if (event === "phx_join") {
         const bindings = (payload.config?.postgres_changes ?? []).map((b, i) => ({ ...b, id: 1000 + i }));
         channel = { topic, bindings };
@@ -647,14 +651,19 @@ export function createFakeSupabase(
   /** Says who has the trip open right now: a Phoenix `presence_state` on the joined presence channel (replaces the whole list). */
   function presenceHere(people: { id: string; name: string }[]) {
     if (!socket || !presenceTopic) throw new Error("presence channel not joined yet");
-    const state = Object.fromEntries(people.map((p) => [p.id, { metas: [{ name: p.name, phx_ref: "1" }] }]));
-    socket.send(JSON.stringify([null, null, presenceTopic, "presence_state", state]));
+    presenceState = Object.fromEntries(people.map((p) => [p.id, { metas: [{ name: p.name, phx_ref: "1" }] }]));
+    sendPresence();
   }
+  const sendPresence = () => socket?.send(JSON.stringify([null, null, presenceTopic, "presence_state", presenceState]));
 
   return {
     tables,
     storage,
     presenceHere,
+    /** How often the page joined: once with a stand-in name, and again when its own name has loaded. */
+    get presenceJoins() {
+      return presenceJoins;
+    },
     get presenceJoined() {
       return !!presenceTopic;
     },

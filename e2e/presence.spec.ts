@@ -61,3 +61,26 @@ test("rail: never shows yourself", async ({ page }) => {
   await expect(page.getByRole("group", { name: /Myself/ })).toHaveCount(0);
   await expect(page.getByText(/Myself/)).toHaveCount(0);
 });
+
+test("rail: people stay listed when my own name loads late and the channel is joined again", async ({ page }) => {
+  const fake = createFakeSupabase({ withSeed: true });
+  await fake.install(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/rest/v1/rpc/trip_people", async (route) => {
+    await held;
+    await route.fulfill({
+      json: [{ user_id: fake.userId, role: "owner", label: "Jam", avatar_url: null }],
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  await page.goto("/places");
+  await expect.poll(() => fake.presenceJoins).toBe(1);
+  fake.presenceHere([{ id: "00000000-0000-4000-8000-0000000000b1", name: "Ben" }]);
+  const ben = page.getByRole("group", { name: "Ben is here" });
+  await expect(ben).toBeVisible();
+
+  release();
+  await expect.poll(() => fake.presenceJoins).toBe(2);
+  await expect(ben).toBeVisible();
+});
