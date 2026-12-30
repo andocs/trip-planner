@@ -64,7 +64,7 @@ function Layout() {
             hero={<HomeHero travelers={budget.travelers} />}
             title={<TripTitle travelers={budget.travelers} />}
             money={<HomeMoney budget={budget} />}
-            reminders={(className) => <HomeReminders className={className} />}
+            reminders={<HomeReminders />}
             owes={<HomeOwes budget={budget} />}
             readiness={<HomeReadiness />}
           />

@@ -35,6 +35,7 @@ export function TentativeSheet({ idea, onClose }: { idea: Idea; onClose: () => v
       open
       onOpenChange={(o) => !o && onClose()}
       title="Add to itinerary"
+      eyebrow="Itinerary"
       description={
         idea.decision === "draft"
           ? `“${idea.name}” will show as a dashed tentative stop. It doesn’t count until you confirm it.`

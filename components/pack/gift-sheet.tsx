@@ -50,6 +50,7 @@ export function GiftSheet({ sheet }: { sheet: ReturnType<typeof useSheet<GiftRow
       open={sheet.open}
       onOpenChange={sheet.setOpen}
       title={sheet.row ? "Edit gift" : "Add gift"}
+      eyebrow="Pasalubong"
       mode={sheet.mode}
       onSubmit={onSubmit}
       onDelete={

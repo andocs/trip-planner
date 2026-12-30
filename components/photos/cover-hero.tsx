@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { creditText, sourceLabel } from "@/lib/photos/shared";
 import type { ImageRow } from "@/lib/queries/images";
 import { cn } from "@/lib/utils";
+import { PhotoCredit } from "./photo-credit";
 import { PhotoImg } from "./photo-img";
 
 /**
@@ -54,10 +55,10 @@ export function CoverHero({
         </span>
       )}
       <span className="absolute right-2.5 bottom-2 left-2.5 flex text-xs font-bold">
-        <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--attrib-bg)] px-2.5 py-1 text-[var(--attrib-ink)]">
+        <PhotoCredit src={urlOf(cover)}>
           {cover.source !== "wikimedia" && <SourceIcon className="size-3 shrink-0" strokeWidth={2.4} aria-hidden />}
           <span className="truncate">{credit ?? sourceLabel(cover)}</span>
-        </span>
+        </PhotoCredit>
       </span>
     </div>
   );

@@ -201,7 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </ul>
       </nav>
 
-      <Sheet open={moreOpen} onOpenChange={setMoreOpen} title="More">
+      <Sheet open={moreOpen} onOpenChange={setMoreOpen} title="More" eyebrow="Menu">
         <ul className="pb-2">
           {MORE.map(({ href, label, icon: Icon }) => (
             <li key={href} className="border-t border-border first:border-t-0">

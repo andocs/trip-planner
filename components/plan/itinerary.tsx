@@ -556,7 +556,9 @@ export function Itinerary() {
         )}
       </div>
 
-      {sheet.mounted && <ItinerarySheet sheet={sheet} cities={cities} defaults={defaults} />}
+      {/* Also there, closed, while an activity is open: React delays a lazy part that has never been shown by 300 ms, and "Edit"
+          should change over at once. */}
+      {(sheet.mounted || (viewing && canEdit)) && <ItinerarySheet sheet={sheet} cities={cities} defaults={defaults} />}
       {viewing && (
         <StopView
           item={viewing}

@@ -23,6 +23,8 @@ export { PackingSheet };
 
 type Item = Row<"packing_items">;
 
+const listId = (cat: string) => `list:${cat}`.slice(0, 80);
+
 export function Packing() {
   const { data: items = [], isPending } = useRows("packing_items");
   const { data: travelers = [] } = useRows("travelers", bySort);
@@ -106,14 +108,14 @@ export function Packing() {
     <>
       <Board
         name="pack"
-        top={filters}
         cards={[
-          { id: "progress", label: "Progress", zone: 0, node: <PackedProgress items={items} /> },
-          ...lists.map(({ cat, node }) => ({ id: `list:${cat}`.slice(0, 80), label: cat, zone: 0 as const, node })),
+          { id: "progress", label: "Progress", node: <PackedProgress items={items} /> },
+          ...(look.layout === "owner" ? [] : lists.map(({ cat, node }) => ({ id: listId(cat), label: cat, node }))),
         ]}
       >
+        {(slot) => (
         <PackingLayout>
-          <PackedProgress items={items} />
+          {slot("progress")}
           {filters}
           {items.length === 0 ? (
             empty
@@ -130,9 +132,10 @@ export function Packing() {
               onToggle={toggle}
             />
           ) : (
-            lists.map((l) => l.node)
+            lists.map((l) => slot(listId(l.cat)))
           )}
         </PackingLayout>
+        )}
       </Board>
       {sheet.mounted && (
         <PackingSheet

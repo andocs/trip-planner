@@ -152,6 +152,7 @@ export function FlightSheet({ sheet }: { sheet: ReturnType<typeof useSheet<Fligh
       onOpenChange={sheet.setOpen}
       side
       title={sheet.row ? "Edit flight" : "Add flight"}
+      eyebrow="Flights"
       mode={sheet.mode}
       onSubmit={onSubmit}
       onDelete={
@@ -325,6 +326,7 @@ export function TransferSheet({ sheet }: { sheet: ReturnType<typeof useSheet<Tra
       onOpenChange={sheet.setOpen}
       side
       title={sheet.row ? "Edit transfer" : "Add transfer"}
+      eyebrow="Flights"
       mode={sheet.mode}
       onSubmit={onSubmit}
       onDelete={

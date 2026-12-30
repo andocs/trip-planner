@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoCredit } from "@/components/photos/photo-credit";
 import { Camera, Check, ChevronRight, Info, MapPin, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PlaceCard as Card, PlaceKind } from "@/lib/places/types";
@@ -50,9 +51,9 @@ export function PhotoTile({
         referrerPolicy="no-referrer"
         className="size-full object-cover"
       />
-      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-[var(--attrib-bg)] px-2 py-0.5 text-xs font-bold text-[var(--attrib-ink)]">
+      <PhotoCredit src={photo.url} className="absolute bottom-1.5 left-1.5 px-2 py-0.5">
         {photo.kind === "wiki" ? "Wikimedia" : "Google"}
-      </span>
+      </PhotoCredit>
     </span>
   );
 }

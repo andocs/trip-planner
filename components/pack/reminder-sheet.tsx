@@ -36,6 +36,7 @@ export function ReminderSheet({ sheet }: { sheet: ReturnType<typeof useSheet<Rem
       open={sheet.open}
       onOpenChange={sheet.setOpen}
       title={sheet.row ? "Edit reminder" : "Add reminder"}
+      eyebrow="Reminders"
       mode={sheet.mode}
       onSubmit={onSubmit}
       onDelete={

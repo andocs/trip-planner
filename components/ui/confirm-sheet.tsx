@@ -6,12 +6,14 @@ import { Sheet } from "@/components/ui/sheet";
 /** A small "are you sure?": a title, one line of why, and Cancel / confirm. A dialog on desktop, a bottom sheet on a phone. */
 export function ConfirmSheet({
   title,
+  eyebrow,
   description,
   confirmLabel,
   onConfirm,
   onClose,
 }: {
   title: string;
+  eyebrow?: string;
   description: string;
   confirmLabel: string;
   onConfirm: () => void;
@@ -22,6 +24,7 @@ export function ConfirmSheet({
       open
       onOpenChange={(o) => !o && onClose()}
       title={title}
+      eyebrow={eyebrow}
       description={description}
       footer={
         <div className="flex justify-end gap-2">

@@ -42,6 +42,7 @@ export function PlaceSheet({
       open
       onOpenChange={(o) => !o && onClose()}
       title={card.name}
+      eyebrow="Places"
       side
       description="Suggestion from Google Maps"
       footer={

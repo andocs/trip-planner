@@ -1,7 +1,7 @@
 "use client";
 
 import { ToggleGroup } from "radix-ui";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** Pill toggle (e.g. PHP / VND, Light / System / Dark). Always has exactly one value. */
@@ -21,8 +21,24 @@ export function Segmented<V extends string>({
   /** Extra classes for every option, e.g. tighter padding when three labels must share a phone's width. */
   itemClassName?: string;
 }) {
+  const group = useRef<HTMLDivElement>(null);
+  const was = useRef<{ left: number; width: number } | null>(null);
+  // In a sheet the pill slides from the old choice to the new one (it is not shown on pages: see app/sheets.css).
+  useLayoutEffect(() => {
+    const thumb = group.current?.querySelector<HTMLElement>(".seg-thumb");
+    const item = thumb?.parentElement;
+    if (!thumb || !item || item.offsetWidth === 0) return;
+    const from = was.current;
+    was.current = { left: item.offsetLeft, width: item.offsetWidth };
+    if (!from || from.left === item.offsetLeft || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    thumb.animate(
+      [{ translate: `${from.left - item.offsetLeft}px 0`, width: `${from.width}px` }, { translate: "0 0", width: `${item.offsetWidth}px` }],
+      { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" },
+    );
+  }, [value]);
   return (
     <ToggleGroup.Root
+      ref={group}
       type="single"
       value={value}
       onValueChange={(v) => v && onChange(v as V)}
@@ -38,6 +54,7 @@ export function Segmented<V extends string>({
             itemClassName,
           )}
         >
+          {o.value === value && <span className="seg-thumb" aria-hidden />}
           {o.icon}
           {o.label}
         </ToggleGroup.Item>

@@ -35,7 +35,7 @@ export function ChipGroup({
   };
   return (
     <div className="space-y-2">
-      <span className="block text-[13px] font-bold text-fg-muted">{label}</span>
+      <span className="field-label block text-[13px] font-bold text-fg-muted">{label}</span>
       <div role="group" aria-label={label} className="flex flex-wrap gap-2">
         {options.map((o) => {
           const on = chosen(o);
@@ -46,7 +46,7 @@ export function ChipGroup({
               aria-pressed={on}
               onClick={() => toggle(o)}
               className={cn(
-                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold transition-colors",
+                "chip inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold transition-colors",
                 on ? "bg-teal-tint text-teal ring-2 ring-teal" : "bg-surface-2 text-fg",
               )}
             >

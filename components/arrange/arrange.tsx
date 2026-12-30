@@ -7,37 +7,30 @@ import {
   use,
   useCallback,
   useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { PreviewContext } from "@/components/looks/preview-context";
 import { Button } from "@/components/ui/button";
-import {
-  defaultLayout,
-  layoutFor,
-  moveNextTo,
-  moveToZone,
-  sameLayout,
-  step,
-  type CardSpec,
-  type Device,
-  type Direction,
-  type Layout,
-  type SavedArrange,
-} from "@/lib/arrange";
+import { neighbour, orderFor, seat, swap, type Device, type Direction, type SavedArrange } from "@/lib/arrange";
 import { useSaveArrange, useSavedArrange } from "@/lib/queries/arrange";
 import { useUser } from "@/lib/queries/trip";
 import { cn } from "@/lib/utils";
 
-export type BoardCard = CardSpec & {
+export type BoardCard = {
+  id: string;
   label: string;
   node: ReactNode;
-  /** On another tab on a phone. It keeps its place in the order. */
-  phoneHidden?: boolean;
+  /** On a tab that isn't open: on phones only, or on every screen. It keeps its place in the order. */
+  hidden?: "phone" | "always";
 };
 
 type Ctx = {
@@ -64,7 +57,7 @@ export function ArrangeProvider({ children }: { children: ReactNode }) {
 export function ArrangeKebab({ className }: { className?: string }) {
   const ctx = use(ArrangeContext);
   const preview = use(PreviewContext);
-  if (!ctx || preview || !ctx.can || ctx.arranging) return null;
+  if (!ctx || preview || !ctx.can) return null;
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
@@ -73,6 +66,8 @@ export function ArrangeKebab({ className }: { className?: string }) {
         className={cn(
           "grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-fg inset-ring-2 inset-ring-fg-muted before:absolute before:-inset-1.5 lg:size-10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
           !className?.includes("absolute") && "relative",
+          // Keeps its place while the cards are being arranged, so the header doesn't change height.
+          ctx.arranging && "invisible",
           className,
         )}
       >
@@ -107,30 +102,31 @@ const useDevice = () =>
     () => null,
   );
 
+/** Puts the card that belongs in a slot there. `className` is the slot's place in the page's layout. */
+export type Slot = (id: string, className?: string) => ReactNode;
+
+const HIDDEN = { phone: "max-lg:hidden", always: "hidden" };
+const GAP_AFTER_SWAP = 24;
+
 /**
- * A page's movable cards. Until the account arranges them the page draws `children`, its own layout, untouched. After
- * that (and while arranging) it draws `top`, the cards in the saved order, then `bottom`.
+ * A page's movable cards. The page always draws its own layout (`children`), with a slot for each card; arranging only
+ * changes which card sits in which slot, so nothing else on the page can shift, during or after.
  */
 export function Board({
   name,
   cards,
+  desktopOrder,
   children,
-  top,
-  bottom,
   active = true,
-  columns = "lg:grid-cols-2",
-  className,
 }: {
   name: string;
+  /** In reading order. Each card's own slot has the same id. */
   cards: BoardCard[];
-  children: ReactNode;
-  top?: ReactNode;
-  bottom?: ReactNode;
+  /** The reading order on a desktop, when it differs. */
+  desktopOrder?: string[];
+  children: (slot: Slot, cardIn: (slot: string) => string | undefined) => ReactNode;
   /** False for a board on a hidden tab. */
   active?: boolean;
-  /** Desktop column widths, when the page has two columns. */
-  columns?: string;
-  className?: string;
 }) {
   const ctx = use(ArrangeContext);
   const preview = use(PreviewContext);
@@ -138,7 +134,11 @@ export function Board({
   const userId = useUser().data?.id;
   const order = useSavedArrange(userId);
   const saved = order.data;
-  const visible = cards.filter((c) => device !== "phone" || !c.phoneHidden);
+  const [draft, setDraft] = useState<{ device: Device; order: string[] } | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [said, setSaid] = useState(HELP);
+  const onScreen = (c: BoardCard) => c.hidden !== "always" && !(c.hidden === "phone" && device === "phone");
+  const visible = cards.filter(onScreen);
   const setCan = ctx?.setCan;
   // Shown even when the saved order can't be loaded: a menu that is silently missing can't be explained.
   const can = active && !!userId && visible.length > 1;
@@ -159,173 +159,59 @@ export function Board({
     void refetch();
   }, [blocked, stop, refetch]);
 
-  const custom = device && !preview ? saved?.[name]?.[device] : undefined;
+  const own = cards.map((c) => c.id);
+  if (device === "desktop" && desktopOrder) own.sort((a, b) => desktopOrder.indexOf(a) - desktopOrder.indexOf(b));
+  const custom = device && !preview ? orderFor(saved?.[name]?.[device], own) : own;
   const arranging = !!ctx?.arranging && active && !!saved && !!userId && !!device;
-  if (!arranging && !custom) return children;
-  if (!device) return children;
+  const current = arranging && draft?.device === device ? draft.order : custom;
+  const seats = seat(current, own);
 
-  const layout = layoutFor(custom, cards, device);
-  if (arranging)
-    return (
-      <Editor
-        key={device}
-        name={name}
-        device={device}
-        cards={cards}
-        saved={saved}
-        userId={userId}
-        start={layout}
-        onClose={ctx.stop}
-        top={top}
-        bottom={bottom}
-        columns={columns}
-        className={className}
-      />
-    );
-
-  return (
-    <div className={cn("min-w-0 space-y-4", className)}>
-      {top}
-      <Zones layout={layout} columns={columns}>
-        {(id) => {
-          const card = visible.find((c) => c.id === id);
-          return card ? (
-            <div key={id} className="min-w-0 empty:hidden">
-              {card.node}
-            </div>
-          ) : null;
-        }}
-      </Zones>
-      {bottom}
-    </div>
-  );
-}
-
-/** One column on a phone; on a desktop, full width, two columns, full width. */
-function Zones({
-  layout,
-  columns,
-  children,
-  editing,
-}: {
-  layout: Layout;
-  columns: string;
-  children: (id: string) => ReactNode;
-  editing?: boolean;
-}) {
-  const zone = (i: number) => (
-    <div data-arrange-zone={i} className={cn("flex min-w-0 flex-col gap-4", editing ? "min-h-4" : "empty:hidden")}>
-      {layout[i].map(children)}
-    </div>
-  );
-  if (layout.length === 1) return zone(0);
-  const two = editing || layout[1].length > 0 || layout[2].length > 0;
-  return (
-    <div className="flex flex-col gap-4">
-      {zone(0)}
-      {two && (
-        <div className={cn("grid items-start gap-4", columns)}>
-          {zone(1)}
-          {zone(2)}
-        </div>
-      )}
-      {zone(3)}
-    </div>
-  );
-}
-
-const ARROWS: { direction: Direction; Icon: typeof ArrowUp; text: string }[] = [
-  { direction: "up", Icon: ArrowUp, text: "up" },
-  { direction: "down", Icon: ArrowDown, text: "down" },
-  { direction: "left", Icon: ArrowLeft, text: "to the left column" },
-  { direction: "right", Icon: ArrowRight, text: "to the right column" },
-];
-
-function Editor({
-  name,
-  device,
-  cards,
-  saved,
-  userId,
-  start,
-  onClose,
-  top,
-  bottom,
-  columns,
-  className,
-}: {
-  name: string;
-  device: Device;
-  cards: BoardCard[];
-  saved: SavedArrange;
-  userId: string;
-  start: Layout;
-  onClose: () => void;
-  top?: ReactNode;
-  bottom?: ReactNode;
-  columns: string;
-  className?: string;
-}) {
-  const save = useSaveArrange(userId);
-  const [layout, setLayout] = useState(start);
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [said, setSaid] = useState("Drag a card, or use its arrows.");
-  const visible = cards.filter((c) => device !== "phone" || !c.phoneHidden);
-  const shown = new Set(visible.map((c) => c.id));
-  // Left/right only where the page really has two columns.
-  const twoColumns = device === "desktop" && cards.some((c) => c.zone === 1 || c.zone === 2);
+  const root = useRef<Map<string, HTMLElement>>(new Map());
+  const beside = useNeighbours(root, arranging, current.join("|"));
+  const refocus = useRef<{ id: string; direction: Direction } | null>(null);
+  useEffect(() => {
+    const want = refocus.current;
+    refocus.current = null;
+    if (!want) return;
+    // The card is drawn in another slot now: keep the keyboard on it.
+    const box = root.current.get(want.id);
+    const target = box?.querySelector<HTMLElement>(`[data-direction="${want.direction}"]`) ?? box?.querySelector<HTMLElement>("[data-arrange-handle]");
+    target?.focus({ preventScroll: true });
+    box?.scrollIntoView({ block: "nearest" });
+  });
   const stopDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => stopDrag.current?.(), []);
-  const bar = useRef<HTMLDivElement>(null);
-  useEffect(() => bar.current?.querySelector("button")?.focus({ preventScroll: true }), []);
-
-  const done = () => {
-    const boards: SavedArrange = { ...saved, [name]: { ...saved[name], [device]: layout } };
-    // The default is stored as nothing, so the page goes back to its own layout.
-    if (sameLayout(layout, defaultLayout(cards, device))) delete boards[name][device];
-    if (!boards[name].phone && !boards[name].desktop) delete boards[name];
-    save.mutate(boards);
-    onClose();
-  };
 
   const move = (card: BoardCard, direction: Direction) => {
-    const next = step(layout, card.id, direction, shown);
-    if (!next) return;
-    setLayout(next);
-    const zone = next.findIndex((z) => z.includes(card.id));
-    const list = next[zone].filter((id) => shown.has(id));
-    setSaid(`${card.label}: ${list.indexOf(card.id) + 1} of ${list.length}${direction === "left" ? " in the left column" : direction === "right" ? " in the right column" : ""}.`);
+    const other = beside.get(card.id)?.[direction];
+    if (!other || !device) return;
+    refocus.current = { id: card.id, direction };
+    setDraft({ device, order: swap(current, card.id, other) });
+    setSaid(`${card.label} traded places with ${cards.find((c) => c.id === other)?.label}.`);
   };
 
   // Window listeners, not pointer capture: the handle moves in the document while it is held.
   const drag = (id: string) => (down: ReactPointerEvent) => {
+    if (!device || down.button !== 0) return;
     down.preventDefault();
     setDragging(id);
+    let last: { over: string; x: number; y: number } | null = null;
     const onMove = (e: PointerEvent) => {
       if (e.clientY > window.innerHeight - 110) window.scrollBy(0, 12);
       if (e.clientY < 90) window.scrollBy(0, -12);
-      const at = document.elementFromPoint(e.clientX, e.clientY);
-      const over = at?.closest<HTMLElement>("[data-arrange-id]");
-      const zone = at?.closest<HTMLElement>("[data-arrange-zone]");
-      setLayout((now) => {
-        const from = now.findIndex((z) => z.includes(id));
-        const full = (z: number) => z === 0 || z === 3;
-        if (over && over.dataset.arrangeId !== id) {
-          const target = over.dataset.arrangeId!;
-          const to = now.findIndex((z) => z.includes(target));
-          if (now.length === 4 && full(from) !== full(to)) return now;
-          const box = over.getBoundingClientRect();
-          return moveNextTo(now, id, target, e.clientY > box.top + box.height / 2);
-        }
-        const to = zone ? Number(zone.dataset.arrangeZone) : from;
-        if (!over && zone && to !== from && full(from) === full(to) && !now[to].some((x) => shown.has(x))) return moveToZone(now, id, to);
-        return now;
-      });
+      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-arrange-id]")?.dataset.arrangeId;
+      if (over === id) last = null;
+      if (!over || over === id) return;
+      // Cards differ in height, so right after a trade the pointer can be on the same (or another) card: wait for a real move.
+      if (last && (last.over === over || Math.hypot(e.clientX - last.x, e.clientY - last.y) < GAP_AFTER_SWAP)) return;
+      last = { over, x: e.clientX, y: e.clientY };
+      setDraft((now) => ({ device, order: swap(now?.device === device ? now.order : current, id, over) }));
     };
     const up = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
+      stopDrag.current = null;
       setDragging(null);
     };
     stopDrag.current = up;
@@ -334,78 +220,223 @@ function Editor({
     window.addEventListener("pointercancel", up);
   };
 
+  const slot: Slot = (slotId, className) => {
+    const card = cards.find((c) => c.id === seats.get(slotId));
+    // An empty slot keeps its element: some layouts look at whether it is empty.
+    if (!card) return <div key={`slot-${slotId}`} className={className} />;
+    return (
+      <SlotBox
+        key={card.id}
+        card={card}
+        className={cn(className, card.hidden && HIDDEN[card.hidden])}
+        boxes={root}
+        edit={
+          arranging && onScreen(card)
+            ? { moves: beside.get(card.id) ?? {}, dragging: dragging === card.id, onDrag: drag(card.id), onMove: (d) => move(card, d) }
+            : null
+        }
+      />
+    );
+  };
+
   return (
-    <div className={cn("min-w-0 space-y-4", className)}>
-      {top}
-      <div
-        ref={bar}
-        role="toolbar"
-        aria-label="Arrange cards"
-        onKeyDown={(e) => e.key === "Escape" && onClose()}
-        className="sticky top-2 z-30 flex flex-wrap items-center gap-2 rounded-2xl bg-surface p-2.5 shadow-float"
-      >
-        <Button size="sm" onClick={done}>
-          Done
-        </Button>
-        <Button size="sm" variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => setLayout(defaultLayout(cards, device))}>
-          Reset
-        </Button>
-        <p aria-live="polite" className="w-full text-[13px] font-semibold text-fg-muted">
-          {said}
-        </p>
-      </div>
-      <Zones layout={layout} columns={columns} editing>
-        {(id) => {
-          const card = visible.find((c) => c.id === id);
-          if (!card) return null;
-          return (
-            <div
-              key={id}
-              data-arrange-id={id}
-              // A card with nothing to show (no expenses to chart, say) is left out until it has something.
-              className={cn(
-                "rounded-3xl outline-2 outline-offset-4 outline-fg-muted outline-dashed [&:has(>[data-arrange-body]:empty)]:hidden",
-                dragging === id && "opacity-60 outline-teal outline-solid",
-              )}
+    <>
+      {children(slot, (id) => seats.get(id))}
+      {arranging && (
+        <ArrangeBar
+          said={said}
+          onReset={() => {
+            setDraft({ device, order: own });
+            setSaid("Back to the page's own order.");
+          }}
+          onCancel={ctx.stop}
+          onClosed={() => {
+            setDraft(null);
+            setSaid(HELP);
+          }}
+          userId={userId}
+          next={() => {
+            const boards: SavedArrange = { ...saved, [name]: { ...saved[name], [device]: [current] } };
+            // The page's own order is stored as nothing.
+            if (current.join("|") === own.join("|")) delete boards[name][device];
+            if (!boards[name].phone && !boards[name].desktop) delete boards[name];
+            return boards;
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+const HELP = "Drag a card onto another, or use its arrows.";
+type Moves = Partial<Record<Direction, string>>;
+const NO_MOVES: ReadonlyMap<string, Moves> = new Map();
+
+/** For each card on screen, the card each arrow would trade with. Measured after the cards are drawn. */
+function useNeighbours(root: RefObject<Map<string, HTMLElement>>, on: boolean, order: string) {
+  const [moves, setMoves] = useState(NO_MOVES);
+  useEffect(() => {
+    if (!on) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const boxes = new Map<string, DOMRect>();
+        for (const [id, el] of root.current) {
+          const box = el.getBoundingClientRect();
+          if (box.height > 0) boxes.set(id, box);
+        }
+        setMoves(
+          new Map(
+            [...boxes.keys()].map((id) => [
+              id,
+              Object.fromEntries(ARROWS.map(({ direction }) => [direction, neighbour(boxes, id, direction)]).filter(([, other]) => other)) as Moves,
+            ]),
+          ),
+        );
+      });
+    };
+    measure();
+    // Photos and fonts can still change a card's height.
+    const watch = new ResizeObserver(measure);
+    root.current.forEach((el) => watch.observe(el));
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+    };
+  }, [on, order, root]);
+  return moves;
+}
+
+const ARROWS: { direction: Direction; Icon: typeof ArrowUp; text: string }[] = [
+  { direction: "up", Icon: ArrowUp, text: "up" },
+  { direction: "down", Icon: ArrowDown, text: "down" },
+  { direction: "left", Icon: ArrowLeft, text: "left" },
+  { direction: "right", Icon: ArrowRight, text: "right" },
+];
+
+/** One slot with its card. While arranging, the handle and arrows float over the card, so it keeps its size and place. */
+function SlotBox({
+  card,
+  className,
+  boxes,
+  edit,
+}: {
+  card: BoardCard;
+  className?: string;
+  boxes: RefObject<Map<string, HTMLElement>>;
+  edit: { moves: Moves; dragging: boolean; onDrag: (e: ReactPointerEvent) => void; onMove: (d: Direction) => void } | null;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const editing = !!edit;
+  const { id } = card;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !editing) return;
+    const map = boxes.current;
+    map.set(id, el);
+    // The card itself can't be used while it is being moved.
+    const parts = [...el.children].filter((c) => !c.hasAttribute("data-arrange-bar"));
+    parts.forEach((c) => c.setAttribute("inert", ""));
+    return () => {
+      if (map.get(id) === el) map.delete(id);
+      parts.forEach((c) => c.removeAttribute("inert"));
+    };
+  }, [editing, id, boxes]);
+  return (
+    <div
+      ref={ref}
+      data-arrange-id={editing ? id : undefined}
+      className={cn(
+        className,
+        editing && "relative rounded-3xl outline-2 outline-offset-2 outline-fg-muted outline-dashed",
+        // A card with nothing to show (no expenses to chart, say) is left out until it has something.
+        editing && "[&:not(:has(>:not([data-arrange-bar])))]:hidden",
+        edit?.dragging && "opacity-60 outline-teal outline-solid",
+      )}
+    >
+      {card.node}
+      {edit && (
+        <div data-arrange-bar className="absolute inset-x-2 top-2 z-30 flex items-center gap-1 rounded-2xl bg-surface p-1 text-fg shadow-float">
+          <button
+            type="button"
+            data-arrange-handle
+            aria-label={`Drag ${card.label}`}
+            onPointerDown={edit.onDrag}
+            className="flex min-h-11 min-w-0 flex-1 cursor-grab touch-none items-center gap-2 rounded-xl px-2 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-ring"
+          >
+            <GripVertical className="size-4 shrink-0" aria-hidden />
+            <span className="truncate">{card.label}</span>
+          </button>
+          {ARROWS.filter(({ direction }) => edit.moves[direction]).map(({ direction, Icon, text }) => (
+            <Button
+              key={direction}
+              size="icon"
+              variant="secondary"
+              data-direction={direction}
+              aria-label={`Move ${card.label} ${text}`}
+              onClick={() => edit.onMove(direction)}
             >
-              <div className="flex items-center gap-1 p-1">
-                <button
-                  type="button"
-                  aria-label={`Drag ${card.label}`}
-                  onPointerDown={drag(id)}
-                  className="flex min-h-11 min-w-0 flex-1 cursor-grab touch-none items-center gap-2 rounded-xl px-2 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-ring"
-                >
-                  <GripVertical className="size-4 shrink-0" aria-hidden />
-                  <span className="truncate">{card.label}</span>
-                </button>
-                {ARROWS.filter((a) => twoColumns || a.direction === "up" || a.direction === "down").map(({ direction, Icon, text }) => (
-                  <Button
-                    key={direction}
-                    size="icon"
-                    variant="secondary"
-                    aria-label={`Move ${card.label} ${text}`}
-                    disabled={!step(layout, id, direction, shown)}
-                    onClick={() => move(card, direction)}
-                  >
-                    <Icon className="size-4" aria-hidden />
-                  </Button>
-                ))}
-              </div>
-              <div
-                data-arrange-body
-                inert
-                className="pointer-events-none max-h-36 overflow-hidden [mask-image:linear-gradient(#000_55%,transparent)]"
-              >
-                {card.node}
-              </div>
-            </div>
-          );
-        }}
-      </Zones>
-      {bottom}
+              <Icon className="size-4" aria-hidden />
+            </Button>
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Done, Cancel and Reset. It floats over the page's bottom edge, so opening it doesn't push the cards down. */
+function ArrangeBar({
+  said,
+  next,
+  onReset,
+  onCancel,
+  onClosed,
+  userId,
+}: {
+  said: string;
+  /** Everything to store when the account is done. */
+  next: () => SavedArrange;
+  onReset: () => void;
+  onCancel: () => void;
+  onClosed: () => void;
+  userId: string;
+}) {
+  const save = useSaveArrange(userId);
+  const bar = useRef<HTMLDivElement>(null);
+  const closed = useEffectEvent(onClosed);
+  useEffect(() => {
+    bar.current?.querySelector("button")?.focus({ preventScroll: true });
+    return () => closed();
+  }, []);
+  return createPortal(
+    <div
+      ref={bar}
+      role="toolbar"
+      aria-label="Arrange cards"
+      onKeyDown={(e) => e.key === "Escape" && onCancel()}
+      className="fixed inset-x-4 bottom-[calc(var(--tabbar-h)+0.75rem)] z-40 mx-auto flex max-w-md flex-wrap items-center gap-2 rounded-2xl bg-surface p-2.5 shadow-float ring-1 ring-border lg:bottom-6"
+    >
+      <Button
+        size="sm"
+        onClick={() => {
+          save(next());
+          onCancel();
+        }}
+      >
+        Done
+      </Button>
+      <Button size="sm" variant="secondary" onClick={onCancel}>
+        Cancel
+      </Button>
+      <Button size="sm" variant="secondary" onClick={onReset}>
+        Reset
+      </Button>
+      <p aria-live="polite" className="w-full text-[13px] font-semibold text-fg-muted">
+        {said}
+      </p>
+    </div>,
+    document.body,
   );
 }

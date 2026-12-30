@@ -12,6 +12,7 @@ export function RowSheet({
   open,
   onOpenChange,
   title,
+  eyebrow,
   description,
   badge,
   side,
@@ -26,6 +27,8 @@ export function RowSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** The part of the trip, above the title. */
+  eyebrow?: string;
   /** A short line under the title (e.g. the day an activity is being added to). */
   description?: string;
   /** A chip on the description line (e.g. the category being edited). */
@@ -46,6 +49,7 @@ export function RowSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={title}
+      eyebrow={eyebrow}
       description={description}
       badge={badge}
       side={side}

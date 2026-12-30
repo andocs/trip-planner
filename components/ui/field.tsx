@@ -37,7 +37,7 @@ export function Field({
   const describedBy = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={id} className="block text-[13px] font-bold text-fg-muted">
+      <label htmlFor={id} className="field-label block text-[13px] font-bold text-fg-muted">
         {label}
       </label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy })}

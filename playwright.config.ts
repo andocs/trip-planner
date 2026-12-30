@@ -19,6 +19,9 @@ export default defineConfig({
     browserName: "chromium",
     viewport: { width: 390, height: 844 },
     trace: "retain-on-failure",
+    // Sheets move slowly on purpose; without motion every test starts on a sheet that is already in place.
+    // e2e/sheet-motion.spec.ts turns motion on and tests it.
+    contextOptions: { reducedMotion: "reduce" },
     // The production build registers a service worker (offline mode). Every test runs without it, so a worker can never
     // change what a test sees; e2e/offline.spec.ts switches it back on.
     serviceWorkers: "block",

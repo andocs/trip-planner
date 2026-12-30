@@ -185,6 +185,8 @@ export function ExpenseSheet({
       open={sheet.open}
       onOpenChange={sheet.setOpen}
       title={source ? "Log as expense" : sheet.row ? "Edit expense" : "Add expense"}
+      eyebrow="Spend"
+      side
       description={source ? "This counts toward Spent once. The booking will show “Logged”." : undefined}
       mode={sheet.mode}
       onSubmit={onSubmit}
@@ -199,28 +201,6 @@ export function ExpenseSheet({
           : undefined
       }
     >
-      {!source && !sheet.row?.source_table && (
-        <FormGroup icon={CalendarClock} title="Status">
-          <Controller
-            control={control}
-            name="status"
-            render={({ field }) => (
-              <Segmented
-                label="Status"
-                value={field.value}
-                onChange={field.onChange}
-                options={[
-                  { value: "planned", label: "Planned" },
-                  { value: "paid", label: "Paid" },
-                ]}
-                className="w-full"
-              />
-            )}
-          />
-          <p className="text-sm text-fg-muted">Planned counts in the Planned total. Switch to Paid once it is settled.</p>
-        </FormGroup>
-      )}
-
       <FormGroup icon={Coins} title="How much">
         <Field label="Amount" error={errors.amount?.message ?? errors.currency?.message}>
           {(p) => (
@@ -243,7 +223,7 @@ export function ExpenseSheet({
                 {...register("amount")}
                 inputMode="decimal"
                 placeholder="0.00"
-                className="text-2xl font-bold tabular-nums"
+                className="sh-amount font-bold tabular-nums"
               />
               <p className="min-h-5 text-sm text-fg-muted" aria-live="polite">
                 {showConversion
@@ -267,6 +247,28 @@ export function ExpenseSheet({
           </Field>
         )}
       </FormGroup>
+
+      {!source && !sheet.row?.source_table && (
+        <FormGroup icon={CalendarClock} title="Status">
+          <Controller
+            control={control}
+            name="status"
+            render={({ field }) => (
+              <Segmented
+                label="Status"
+                value={field.value}
+                onChange={field.onChange}
+                options={[
+                  { value: "planned", label: "Planned" },
+                  { value: "paid", label: "Paid" },
+                ]}
+                className="w-full"
+              />
+            )}
+          />
+          <p className="text-sm text-fg-muted">Planned counts in the Planned total. Switch to Paid once it is settled.</p>
+        </FormGroup>
+      )}
 
       <FormGroup icon={Receipt} title="What it was for">
         <Field label="Description" error={errors.description?.message}>
@@ -372,7 +374,7 @@ export function ExpenseSheet({
             />
           )}
           {errors.split_mode?.message && (
-            <p role="alert" className="text-sm font-semibold text-danger">
+            <p role="alert" data-form-error className="text-sm font-semibold text-danger">
               {errors.split_mode.message}
             </p>
           )}

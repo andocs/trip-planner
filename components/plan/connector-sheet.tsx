@@ -81,6 +81,8 @@ export function ConnectorSheet({ target, onClose }: { target: ConnectorTarget; o
       open
       onOpenChange={(o) => !o && onClose()}
       title={`${editing ? "Edit" : "Add"} ${kind === "commute" ? "commute" : "rest"}`}
+      eyebrow="Itinerary"
+      side
       description="Between two places. Lengths are typed in; nothing here looks up routes."
       footer={
         <FormFooter

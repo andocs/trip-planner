@@ -399,16 +399,20 @@ function StaysPage() {
     <div className="space-y-4">
       <Board
         name="stays"
-        top={<StaysTop stays={stays} add={add} noSummary />}
         cards={[
-          ...(ownSummary ? [{ id: "summary", label: "Summary", zone: 0 as const, node: <StaySummary stays={stays} /> }] : []),
-          ...(coverage ? [{ id: "nights", label: "Trip nights", zone: 0 as const, node: coverage }] : []),
-          { id: "list", label: "Stay cards", zone: 0, node: list },
+          ...(ownSummary ? [{ id: "summary", label: "Summary", node: <StaySummary stays={stays} /> }] : []),
+          ...(coverage ? [{ id: "nights", label: "Trip nights", node: coverage }] : []),
+          { id: "list", label: "Stay cards", node: list },
         ]}
       >
-        <StaysTop stays={stays} add={add} />
-        {coverage}
-        {list}
+        {(slot) => (
+          <>
+            <StaysTop stays={stays} add={add} noSummary />
+            {ownSummary && slot("summary")}
+            {coverage && slot("nights")}
+            {slot("list")}
+          </>
+        )}
       </Board>
 
       {opened && (
@@ -424,7 +428,9 @@ function StaysPage() {
           onClose={() => setOpenId(null)}
         />
       )}
-      {flow && <StayFlow flow={flow} onFlow={setFlow} onClose={() => setFlow(null)} />}
+      {/* Also there, showing nothing, while a stay is open: React delays a lazy part that has never been shown by 300 ms, and
+          "Edit" should change over at once. */}
+      {(flow || (opened && canEdit)) && <StayFlow flow={flow} onFlow={setFlow} onClose={() => setFlow(null)} />}
     </div>
   );
 }
@@ -462,6 +468,7 @@ function StayDetail({
       side
       onOpenChange={(o) => !o && onClose()}
       title={stay.hotel}
+      eyebrow="Stays"
       description={stay.city ?? undefined}
       headerExtra={
         canEdit ? (
@@ -509,21 +516,21 @@ function StayDetail({
 
         <dl className="grid grid-cols-2 gap-2.5">
           <div className={cn(tile, "bg-teal-tint text-teal")}>
-            <dt className="text-xs font-bold">Check-in</dt>
+            <dt className="field-label text-xs font-bold">Check-in</dt>
             <dd className="text-[17px] leading-tight font-bold">
               {stay.check_in ? [formatDay(stay.check_in), d.checkInTime ? formatTime(d.checkInTime) : null].filter(Boolean).join(" · ") : "Not set"}
             </dd>
           </div>
           <div className={cn(tile, "bg-teal-tint text-teal")}>
-            <dt className="text-xs font-bold">Check-out</dt>
+            <dt className="field-label text-xs font-bold">Check-out</dt>
             <dd className="text-[17px] leading-tight font-bold">{stay.check_out ? formatDay(stay.check_out) : "Not set"}</dd>
           </div>
           <div className={cn(tile, "bg-surface-2")}>
-            <dt className="text-xs font-bold text-fg-muted">Nights</dt>
+            <dt className="field-label text-xs font-bold text-fg-muted">Nights</dt>
             <dd className="text-[17px] leading-tight font-bold">{n !== null ? n : "–"}</dd>
           </div>
           <div className={cn(tile, "bg-surface-2")}>
-            <dt className="text-xs font-bold text-fg-muted">Total</dt>
+            <dt className="field-label text-xs font-bold text-fg-muted">Total</dt>
             <dd className="text-[17px] leading-tight font-bold">{stay.total !== null ? formatMoney(stay.total, cur) : "–"}</dd>
             {ppn !== null && n !== null && <dd className="text-xs text-fg-muted">{formatMoney(ppn, cur)} per night</dd>}
           </div>

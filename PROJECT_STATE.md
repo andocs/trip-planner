@@ -8,32 +8,18 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 ## 2. Current phase & active slice
 
 - **Phase:** 3 Revisions: UI overhaul
-- **Active slice / milestone:** ui-1, ui-2, ui-3, ui-5 to ui-8 built
-- **Gate:** none
-- **Next action:** Merge the PR once CI passes, then check the live app: itinerary map, Arrange menu, Google switches
+- **Active slice / milestone:** sheets-1 (mockup)
+- **Gate:** Sheets mockup: pick a look and a motion
+- **Next action:** User picks look and motion for the sheets, then build; commit fix-arrange-credit when asked
 - **User to-do now:** (1) look at the rev-3 screens (Spend Planned/Paid, place tick and dishes, flight groups) and the presence avatars with two accounts in a browser; (2) optionally run `npx supabase start`, then `npm run check:rls` and `npm run check:real-build` locally; (3) decide whether to look at the 2 npm audit findings
 - **Working tree:** expense fix on fix/expense-row-click (components/spend/expense-log.tsx, e2e/planned-budget.spec.ts); branch fix/presence-rls-check still exists (PR #50 merged)
 
 ## 3. Execution log
 
+- earlier: 15 events (2026-12-16 to 2026-12-29) covering ui-overhaul
 - earlier: 15 events (2026-12-16 to 2026-12-16) covering night audit, finding 7 mockup, night fixes + home, hydration bug, merge, ci real-build, audit, ui-overhaul
 - earlier: 15 events (2026-12-07 to 2026-12-16) covering expense row click, process, rev-5 + rev-T, rev-6, rev-7, rev-8, UI/UX audit, rev-9, finding 1 mockup, finding 1 built, finding 6 mockup, finding 6 built, merge
 - earlier: 15 events (2026-11-19 to 2026-12-07) covering Phase 1 to rev-4 build, rev-4, rev-4 fix, process, expense row click
-- 2026-12-16 15:49 | ui-overhaul | Round 9: Stays per-component mockup (design/mockups/ui-overhaul-stays.html): header 5 looks, summary 5, nights coverage 4 (new add-on), stay card 5 (Stay Pass, Key Card, Date Tiles, Receipt, Photo Overlay), status 4, layout 5. Verified snapshots captured from the demo backend (servers stopped, tsconfig reverted). Spend, Pack and Settings remain. Not built. | -
-- 2026-12-16 17:23 | ui-overhaul | Round 10: Spend per-component mockup (design/mockups/ui-overhaul-spend.html): layout 4, header 5, budget 5, filters 4 (working), expenses 5, categories 5, balance 5, settle up 5. Desktop only; phone keeps its tabs. Verified snapshots captured on a free port (54321 was refused on this machine; used 58321). Pack and Settings remain. Not built. | -
-- 2026-12-16 17:35 | ui-overhaul | Round 11: Pack per-component mockup (design/mockups/ui-overhaul-pack.html) with a Screen switch for Packing, Pasalubong and Reminders (three verified snapshots): header/tabs 5, progress 5, layout 4, filters 4, packing lists 5, gifts 5, composer 4, reminders list 5. Items tick, filters filter, reminders can be added. Settings is the only page left. Not built. | -
-- 2026-12-16 17:52 | ui-overhaul | Round 12: Settings per-component mockup (design/mockups/ui-overhaul-settings.html) with a Screen switch for Trip, People, Data, App: header/tabs 5, trip form 4 (restyles the real fields), destinations 5, budget categories 5, travelers 4, invite link 4, view-only link 3, trip tools 4, start over 3, theme 4 (switches the mockup's Light/Night), account 3. All nine pages now have per-component mockups; next is the user's picks, then revision slices. Not built. | -
-- 2026-12-21 17:23 | ui-overhaul | Round 13: gallery and shell pages phone-safe (drawer, one frame at a time, shareable link via #hash); Look panel with roundness presets, pills and postcard frame colour (Clay default replaces cream); mockups only | -
-- 2026-12-21 17:41 | ui-overhaul | Round 14: Home and Spend choices now work on phones (one-column hero, layout and component looks); all 8 pages verified: every option changes the phone frame; shared copy refreshed | -
-- 2026-12-22 11:19 | ui-overhaul | Round 15: tap-to-pick: tap a part of the proposed page to highlight it and open a bottom bar with its looks (part list, prev/next, Pick or Use page); slim one-row header, Look sheet holds roundness/pills/frame (and theme/link on phones); pick-map.mjs + check-pick.mjs (all parts found in every option; fixed Flights Inline details showing nothing and a Settings theme-key clash) | -
-- 2026-12-22 18:47 | ui-overhaul | Round 16: gallery remembers picks per device, named saved looks, whole-gallery links, Send my picks to a private inbox (design/tools/ui-overhaul/serve.mjs: 8765 gallery to forward, 8766 inbox private; received looks in design/looks). Check: design/tools/check-looks.mjs. Mockup tooling only, no app code. | -
-- 2026-12-29 11:18 | ui-overhaul | User decided: their picks become the default look, and each account can customize its look in Settings. Handoff for a new chat: design/HANDOFF-ui-overhaul.md | -
-- 2026-12-29 11:18 | ui-overhaul | Correction: the 'joe' look is not the user's; removed from the handoff as the default. User's own picks not received yet | -
-- 2026-12-29 11:19 | ui-overhaul | Received the user's own picks (Look 3), saved as design/looks/owner-look-3.json; this is the default look to build. Handoff updated | -
-- 2026-12-29 11:29 | ui-overhaul | Look 3 confirmed; all 324 options selectable, guests included. Settings look chooser mockup ready (ui-overhaul-chooser.html), awaiting approval | -
-- 2026-12-29 11:41 | ui-overhaul | User wants to see the real component in Settings: added chooser version C (live previews of each option), awaiting approval | -
-- 2026-12-29 11:42 | ui-overhaul | Chooser version C changed to a slider of real component previews at the user's request; awaiting approval | -
-- 2026-12-29 11:43 | ui-overhaul | Slider chooser approved; planned slices ui-1 to ui-16 | -
 - 2026-12-29 11:50 | ui-1 | Look registry, user_looks (migration 37), LookProvider; tsc, lint, 536 unit tests pass; started 5 parallel page tasks | -
 - 2026-12-29 12:12 | ui-3,5-8 | All 39 default picks built (parallel tasks) plus Slate palette. tsc, lint, 542 unit, 201 e2e pass (8 skipped). Fixed flights overflow and old green hero colours. check:rls and check:real-build not run (Docker off). Uncommitted on ui/1-foundation | -
 - 2026-12-29 13:18 | ui-17 | Mockup revised: Arrange cards moved into a kebab menu on each page's header (user's request); Flights summary strip is now a fixed header. | -
@@ -44,6 +30,10 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 - 2026-12-30 11:41 | fix/arrange-menu-and-map-positions | Arrange menu no longer hides when the saved order cannot load; saved map positions are refreshed when older than 30 days (app/api/places/position). Uncommitted. | -
 - 2026-12-30 12:10 | wide-google | Built and checked, uncommitted on fix/arrange-menu-and-map-positions | -
 - 2026-12-30 12:21 | wide-google | User ran migrations 37 and 38 on production; approved commit, PR and merge | -
+- 2026-12-30 12:42 | wide-google | PR #62 merged; deployed by Vercel; branch deleted; flaky presence test fixed | ebdcf86
+- 2026-12-30 13:19 | fix-arrange-credit | Arrange keeps the layout on every page; photo credit colour from the photo. Built and checked, uncommitted on main | -
+- 2026-12-30 13:19 | sheets-1 | Sheets and motion mockup ready (3 looks, 2 motions), awaiting the user's pick | -
+- 2026-12-30 13:22 | sheets-1 | User picked Ticket look, Smooth motion, Slow speed; building in the shared sheet parts | -
 
 ## 4. Open questions
 
@@ -123,6 +113,7 @@ Source: transcript (falls back to `estimate` with `~` numbers). in = fresh input
 | ui-15 | Extra options: Pack (31) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/15-options-pack |
 | ui-16 | Extra options: Settings (41) | ui-8 | sequential | built; awaiting your review (uncommitted) | ui/16-options-settings |
 | ui-17 | Arrange cards by hand | ui-4 | sequential | built; awaiting your review (uncommitted) | ui/5-arrange |
+| sheets-1 | Sheets overhaul and micro-animations | - | - | built, shipping | feat/sheets-ticket |
 
 
 ### ui-1: Look foundation and per-account storage
@@ -219,6 +210,14 @@ Goal: "Arrange cards" in the header's kebab menu; drag cards (or arrows) then Do
 - Code: lib/arrange.ts, lib/queries/arrange*.ts, components/arrange/arrange.tsx; column user_looks.arrange (in migration 37, not yet applied to production).
 Accept: saved order survives reload and devices, cards added later still show, keyboard and touch, 44 px targets, viewers included, full gate.
 
+
+### sheets-1: Sheets overhaul and micro-animations
+Goal: one new look for every sheet, and motion that answers each action. Mockup only until the user approves.
+- Mockup: design/mockups/sheets-overhaul.html (Now beside Proposed; looks Soft, Banner, Ticket; motion Smooth, Springy). Builder: design/tools/build-sheets-mockup.mjs, check: check-sheets-mockup.mjs, capture: sheets-capture.spec.txt.
+- Proposed for every look: filled fields, soft panels, long forms always a side panel on a computer, amount first in Add expense.
+- Motion: sheets also animate out, sheet under a question steps back, view turns into edit in place, sliding pill, drawn tick on Save, shake on an empty field.
+Accept: look and motion chosen by the user, then built in the shared sheet parts; focus rules, 44 px targets, AA contrast, reduced motion, full gate.
+
 ## Decisions & architecture
 - Stack: Next.js 16 (App Router, PPR), Supabase Postgres + Auth + Storage (Singapore), TanStack Query, Tailwind 4, shadcn/ui, Google Maps JS, Vitest, Playwright, PGlite.
 - Chosen design direction: minimal changes to existing UI; follow existing colours, layout and fonts; design mockups before UI work (gitignored design/mockups/).
@@ -292,6 +291,8 @@ Other checks: `npm run check:rls` (local Docker), `npm run check:real-build` (op
 - ui-15 (2026-12-29): Pack: extra look options built -> docs/changelog/ui-15.md
 - ui-16 (2026-12-29): Settings: extra look options built -> docs/changelog/ui-16.md
 - wide-google (2026-12-30): Full-width pages, Arrange menu in Home's hero corner, admin Google switches (migration 38), map positions refreshed after 30 days -> docs/changelog/wide-google.md
+- fix-arrange-credit (2026-12-30): Arrange cards keeps each page's own layout; photo credits take their colour from the photo -> docs/changelog/fix-arrange-credit.md
+- sheets-1 (2026-12-30): Every sheet has the Ticket look and slow, smooth movement (open, close, view to edit, question on top, tick, shake); one speed number -> docs/changelog/sheets-1.md
 
 ## UI inventory
 
@@ -300,3 +301,4 @@ Other checks: `npm run check:rls` (local Docker), `npm run check:real-build` (op
 | Settings: Your look card | C:/Program Files/Git/settings | ui-4 | components/looks/chooser | - | design/mockups/ui-overhaul-chooser.html | - | - |
 | Settings | C:/Program Files/Git/settings | - | components/screens/settings.tsx | - | design/mockups/wide-pages-and-google-switches.html | - | - |
 | Home | C:/Program Files/Git/ | - | components/screens/home.tsx | - | design/mockups/wide-pages-and-google-switches.html | - | - |
+| All sheets | - | sheets-1 | components/ui/sheet.tsx, components/ui/sheet-motion.ts, app/sheets.css | - | design/mockups/sheets-overhaul.html | - | 2026-12-30 |

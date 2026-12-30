@@ -83,6 +83,7 @@ export function DestinationSheet({ sheet, sort }: { sheet: ReturnType<typeof use
       open={sheet.open}
       onOpenChange={sheet.setOpen}
       title={sheet.row ? "Edit destination" : "Add destination"}
+      eyebrow="Trip"
       mode={sheet.mode}
       onSubmit={onSubmit}
       keepAdding={{ value: keepAdding, onChange: setKeepAdding }}

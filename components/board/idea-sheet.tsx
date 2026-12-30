@@ -19,7 +19,7 @@ import {
 import { DropdownMenu } from "radix-ui";
 import { FormGroup } from "@/components/ui/form-group";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCanEdit, useRole, useTrip } from "@/components/trip-gate";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -92,6 +92,10 @@ export function IdeaSheet({
   const trip = useTrip();
   const links = parseDetails(idea.kind, idea.details);
   const canEdit = useCanEdit();
+  // Fetch the edit form while this is open, so "Edit" changes over at once.
+  useEffect(() => {
+    if (canEdit) void import("@/components/ideas/idea-modal");
+  }, [canEdit]);
   const isOwner = useRole() === "owner" && canEdit;
   const me = useUser().data?.id;
   const addComment = useAddComment();
@@ -113,6 +117,8 @@ export function IdeaSheet({
       open
       onOpenChange={(o) => !o && onClose()}
       title={idea.name}
+      eyebrow="Places"
+      side
       description={[KIND_LABEL[idea.kind], idea.city, idea.dealBreaker ? "Must-do" : null].filter(Boolean).join(" · ")}
       badge={
         <>
@@ -132,7 +138,6 @@ export function IdeaSheet({
           )}
         </>
       }
-      className="md:top-0 md:right-0 md:left-auto md:h-dvh md:max-h-none md:w-[27.5rem] md:translate-x-0 md:translate-y-0 md:rounded-l-3xl md:rounded-r-none"
       headerExtra={
         canEdit ? (
           <DropdownMenu.Root>

@@ -39,6 +39,7 @@ export function CategorySheet({ sheet, sort }: { sheet: ReturnType<typeof useShe
       open={sheet.open}
       onOpenChange={sheet.setOpen}
       title={sheet.row ? "Edit category" : "Add category"}
+      eyebrow="Budget"
       mode={sheet.mode}
       onSubmit={onSubmit}
       onDelete={

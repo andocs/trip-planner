@@ -79,7 +79,7 @@ test.describe("viewer (joined with an invite link)", () => {
   test("Settings is minimal: theme and account, no trip forms or invite link", async ({ page }) => {
     await createFakeSupabase({ withSeed: true, role: "viewer" }).install(page);
     await page.goto("/settings");
-    await expect(page.getByText("Theme")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Theme", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Invite link" })).toHaveCount(0);
     await expect(page.getByLabel("Trip name")).toHaveCount(0);

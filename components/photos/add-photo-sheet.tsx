@@ -11,6 +11,7 @@ import type { PhotoOwner } from "@/lib/drafts";
 import { formatBytes, OK_TYPES } from "@/lib/photos/shared";
 import { findPicture, useAddLinkPhoto, usePhotoStorage, useUploadPhoto, type FoundPicture } from "@/lib/queries/images";
 import { cn } from "@/lib/utils";
+import { PhotoCredit } from "./photo-credit";
 import { PhotoImg } from "./photo-img";
 
 type Tab = "link" | "upload";
@@ -35,6 +36,7 @@ export function AddPhotoSheet({
       open
       onOpenChange={(o) => !o && onClose()}
       title="Add a photo"
+      eyebrow="Photos"
       description={`For “${idea.name}”`}
       footer={
         tab === "link" ? undefined : (
@@ -163,10 +165,10 @@ function LinkTab({
         <div className="space-y-3.5">
           <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface-2">
             <PhotoImg src={found.imageUrl} alt="Picture found on the page" className="size-full" />
-            <span className="absolute bottom-2 left-2 inline-flex min-h-[26px] items-center gap-1.5 rounded-full bg-[var(--attrib-bg)] px-2.5 text-xs font-bold text-[var(--attrib-ink)]">
+            <PhotoCredit src={found.imageUrl} className="absolute bottom-2 left-2 min-h-[26px] py-0">
               <Globe className="size-3.5" strokeWidth={2.4} aria-hidden />
               {found.site}
-            </span>
+            </PhotoCredit>
           </div>
           <p className="font-bold text-teal">Found a picture on {found.site}</p>
           <Field label="Credit (optional)" hint="Shown under the photo.">

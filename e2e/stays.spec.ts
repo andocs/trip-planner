@@ -89,3 +89,29 @@ test("viewer: sees the cards and the terms, with no add, no status menu and no c
   await expect(sheet.getByText("AGD-482913")).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "Edit stay" })).toHaveCount(0);
 });
+
+for (const [photo, fill, text] of [["light", "#f2ede2", "rgb(22, 34, 47)"], ["dark", "#1d2b20", "rgb(255, 255, 255)"]] as const) {
+  test(`the photo credit takes its colour from a ${photo} photo, and stays readable when the photo can't be read`, async ({ page }) => {
+    const fake = createFakeSupabase({ withSeed: true });
+    const [a, b] = fake.stayRows();
+    a.hotel = "Lakeside Inn";
+    b.hotel = "Hill House";
+    const image = (id: string, stay: typeof a, url: string) => ({
+      id, trip_id: stay.trip_id, item_table: "hotel_ideas", item_id: stay.id, source: "link", url, page_url: null,
+      credit: "example.com", license: null, license_url: null, position: 0, created_at: new Date().toISOString(),
+    });
+    fake.tables.set("item_images", [image("im1", a, "https://open.example.com/a.svg"), image("im2", b, "https://closed.example.com/b.svg")]);
+    await fake.install(page);
+    const body = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${fill}"/></svg>`;
+    await page.route("https://open.example.com/**", (r) => r.fulfill({ contentType: "image/svg+xml", headers: { "access-control-allow-origin": "*" }, body }));
+    // This site shows the photo but doesn't let other sites read it.
+    await page.route("https://closed.example.com/**", (r) => (r.request().headers().origin ? r.abort() : r.fulfill({ contentType: "image/svg+xml", body })));
+    await page.goto("/stays");
+    const credit = (name: string) => page.getByRole("article", { name }).locator("[data-photo-credit]");
+    await expect(credit("Lakeside Inn")).toHaveCSS("color", text);
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16));
+    await expect(credit("Lakeside Inn")).toHaveCSS("background-color", `rgb(${r}, ${g}, ${bl})`);
+    await expect(credit("Hill House")).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(credit("Hill House")).toHaveCSS("background-color", "rgb(22, 34, 47)");
+  });
+}

@@ -7,6 +7,7 @@
 @import "./looks/spend.css";
 @import "./looks/pack.css";
 @import "./looks/settings.css";
+@import "./sheets.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -382,23 +383,7 @@
   animation: tab-run 1s ease-in-out infinite;
 }
 
-/* A side panel slides in from the right edge. */
-@keyframes sheet-side-in {
-  from {
-    transform: translateX(32px);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-.sheet-side {
-  animation: sheet-side-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .sheet-side,
   .board-flip-up,
   .board-flip-down,
   .pop-in,

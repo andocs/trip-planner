@@ -17,7 +17,7 @@ import type { StayStep } from "./add-stay-menu";
 import { formatMoney } from "@/lib/format";
 
 /** Everything the Stays page opens on top of itself: the idea picker, the stay form, or the add-a-plan form. */
-export function StayFlow({ flow, onFlow, onClose }: { flow: StayStep; onFlow: (s: StayStep | null) => void; onClose: () => void }) {
+export function StayFlow({ flow, onFlow, onClose }: { flow: StayStep | null; onFlow: (s: StayStep | null) => void; onClose: () => void }) {
   const trip = useTrip();
   const { ideas } = useIdeas();
   const destinations = useRows("destinations");
@@ -26,6 +26,8 @@ export function StayFlow({ flow, onFlow, onClose }: { flow: StayStep; onFlow: (s
   const removeStay = useRemoveStay();
   const cities = [...new Set([...(destinations.data ?? []).map((d) => d.city), ...ideas.map((i) => i.city)].filter(Boolean) as string[])].sort();
   const hotelIdeas = ideas.filter((i) => i.kind === "stay");
+
+  if (!flow) return null;
 
   if (flow.step === "pick")
     return (
@@ -93,6 +95,7 @@ function IdeaPicker({
       open
       onOpenChange={(o) => !o && onClose()}
       title="Add a confirmed stay"
+      eyebrow="Stays"
       description="Pick the place from your ideas, or enter a new one."
       footer={
         <Button variant="outline" size="sm" onClick={onNew}>
