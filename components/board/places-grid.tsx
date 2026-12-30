@@ -13,7 +13,7 @@ export function PlacesGrid({ ideas, card, className }: { ideas: Idea[]; card: (i
   const layout = useLook("places").layout ?? "current";
   const render = (idea: Idea) => card(idea, layout === "list");
   return (
-    <div className={cn("grid gap-3.5 lg:grid-cols-3 lg:gap-[18px]", layout !== "current" && `pl-grid-${layout}`, className)}>
+    <div className={cn("grid gap-3.5 lg:grid-cols-3 lg:gap-[18px] 2xl:grid-cols-5 min-[2200px]:grid-cols-6", layout !== "current" && `pl-grid-${layout}`, className)}>
       {layout === "grouped" ? <GroupedCards ideas={ideas} card={render} /> : ideas.map(render)}
     </div>
   );

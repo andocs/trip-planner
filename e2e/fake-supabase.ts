@@ -413,6 +413,14 @@ export function createFakeSupabase(
       return { status: 204 };
     }
     if (table === "trip_members") return json(tables.get("trip_members") ?? []);
+    // app_settings: one row, readable by everyone signed in, changed only by the admin (the owner here).
+    if (table === "app_settings") {
+      const row = { id: "app", discover_enabled: true, google_photos_enabled: true, ...tables.get("app_settings")?.[0] };
+      if (method === "GET") return json([row]);
+      if (method !== "PATCH" || !isOwner()) return json([]);
+      tables.set("app_settings", [{ ...row, ...(req.body as object) }]);
+      return json([{ singleton: true }]);
+    }
     // user_looks: one private row per account, guests included (saved by upsert).
     if (table === "user_looks") {
       const looks = tables.get("user_looks") ?? [];

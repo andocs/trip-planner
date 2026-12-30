@@ -24,7 +24,7 @@ function HeaderPreview() {
   const { ideas } = useIdeas();
   return (
     <div className="space-y-4">
-      <PlacesHeader ideas={ideas} action={ideas.length > 0 && <PageAdd label="Add idea" hint="N" />} tab="board" onTab={noop} canEdit={canEdit} />
+      <PlacesHeader ideas={ideas} action={ideas.length > 0 && <PageAdd label="Add idea" hint="N" />} tab="board" onTab={noop} discover={canEdit} />
     </div>
   );
 }

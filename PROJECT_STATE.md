@@ -9,8 +9,8 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 
 - **Phase:** 3 Revisions: UI overhaul
 - **Active slice / milestone:** ui-1, ui-2, ui-3, ui-5 to ui-8 built
-- **Gate:** Your review of the UI overhaul (ui-1 to ui-17), all uncommitted
-- **Next action:** Commit the work, review the looks, apply migration 37, then deploy
+- **Gate:** none
+- **Next action:** Merge the PR once CI passes, then check the live app: itinerary map, Arrange menu, Google switches
 - **User to-do now:** (1) look at the rev-3 screens (Spend Planned/Paid, place tick and dishes, flight groups) and the presence avatars with two accounts in a browser; (2) optionally run `npx supabase start`, then `npm run check:rls` and `npm run check:real-build` locally; (3) decide whether to look at the 2 npm audit findings
 - **Working tree:** expense fix on fix/expense-row-click (components/spend/expense-log.tsx, e2e/planned-budget.spec.ts); branch fix/presence-rls-check still exists (PR #50 merged)
 
@@ -40,6 +40,10 @@ trip-planner is an existing, deployed Next.js 16 + Supabase (Singapore) + Google
 - 2026-12-29 14:24 | ui-17 | Docker back: SQL suite 391, live RLS 157, check:real-build passed. Added card-order RLS checks; fixed a month filter in one SQL check. | -
 - 2026-12-29 14:49 | ui-9..12 | tsc, lint, 551 unit, Playwright pass (look-chooser tests updated for more options). Night screenshots sampled. Up-front JS grew about 5 KB per screen (cause not investigated). | -
 - 2026-12-29 16:26 | ui-13..16 | tsc, lint, 556 unit, Playwright 226 passed / 8 skipped, check:real-build pass. Up-front JS now about 8 to 12 KB per screen above the pre-options baseline (cause not investigated). | -
+- 2026-12-29 16:40 | ship | UI overhaul (ui-1 to ui-17) merged (PR #58, 26ab983); CI passed on the PR; all merged branches deleted, local and remote. | 26ab983
+- 2026-12-30 11:41 | fix/arrange-menu-and-map-positions | Arrange menu no longer hides when the saved order cannot load; saved map positions are refreshed when older than 30 days (app/api/places/position). Uncommitted. | -
+- 2026-12-30 12:10 | wide-google | Built and checked, uncommitted on fix/arrange-menu-and-map-positions | -
+- 2026-12-30 12:21 | wide-google | User ran migrations 37 and 38 on production; approved commit, PR and merge | -
 
 ## 4. Open questions
 
@@ -273,6 +277,7 @@ Other checks: `npm run check:rls` (local Docker), `npm run check:real-build` (op
 - Q5: UI overhaul: how many of the 324 gallery options should be selectable per account in Settings, and in what order? -> All 324 gallery options selectable per account (2026-12-29)
 - Q6: UI overhaul: do view-only guests get their own look setting too? -> Yes, view-only guests get their own look too (2026-12-29)
 - Q7: UI overhaul: parts with no pick in the user's own look: keep the gallery default? -> Yes, keep the gallery default for parts with no pick (2026-12-29)
+- Q8: Approve design/mockups/wide-pages-and-google-switches.html (full-width pages, Home Arrange menu beside Add, admin Google features switches with migration 38)? -> Approved; Arrange menu stays inside Home's hero (top right) (2026-12-30, ui-1, ui-2, ui-3, ui-5 to ui-8 built)
 
 ## Change summary
 
@@ -286,9 +291,12 @@ Other checks: `npm run check:rls` (local Docker), `npm run check:real-build` (op
 - ui-14 (2026-12-29): Spend: 31 of 32 extra look options built -> docs/changelog/ui-14.md
 - ui-15 (2026-12-29): Pack: extra look options built -> docs/changelog/ui-15.md
 - ui-16 (2026-12-29): Settings: extra look options built -> docs/changelog/ui-16.md
+- wide-google (2026-12-30): Full-width pages, Arrange menu in Home's hero corner, admin Google switches (migration 38), map positions refreshed after 30 days -> docs/changelog/wide-google.md
 
 ## UI inventory
 
 | Page / state | Route & state | Built or changed in | Code | Snapshot | Mockup | Patterns | Verified |
 |---|---|---|---|---|---|---|---|
 | Settings: Your look card | C:/Program Files/Git/settings | ui-4 | components/looks/chooser | - | design/mockups/ui-overhaul-chooser.html | - | - |
+| Settings | C:/Program Files/Git/settings | - | components/screens/settings.tsx | - | design/mockups/wide-pages-and-google-switches.html | - | - |
+| Home | C:/Program Files/Git/ | - | components/screens/home.tsx | - | design/mockups/wide-pages-and-google-switches.html | - | - |

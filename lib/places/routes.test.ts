@@ -77,6 +77,14 @@ describe("POST /api/places/search", () => {
     expect(googleFetch).not.toHaveBeenCalled();
   });
 
+  it("never reaches Google when the admin has switched the feature off", async () => {
+    rpc.mockResolvedValue({ data: "off", error: null });
+    const res = await search();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe("off");
+    expect(googleFetch).not.toHaveBeenCalled();
+  });
+
   it("says 'not set up' without spending a call when there is no key", async () => {
     delete process.env.GOOGLE_MAPS_SERVER_KEY;
     const res = await search();
@@ -225,6 +233,35 @@ describe("POST /api/places/photo", () => {
     }
     expect(googleFetch).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/places/position", () => {
+  const position = async (body: unknown = { placeId: "ChIJ-abcdefghij" }) => {
+    const { POST } = await import("@/app/api/places/position/route");
+    return POST(post("/api/places/position", body));
+  };
+
+  it("reserves a call, asks only for the location, and returns only that", async () => {
+    googleFetch.mockResolvedValueOnce(okJson({ id: "ChIJ-abcdefghij", location: { latitude: 21.0301234567, longitude: 105.83 }, extra: "never returned" }));
+    const res = await position();
+    expect(rpc).toHaveBeenCalledWith("reserve_api_call", { p_sku: "details_pro" });
+    expect(await res.json()).toEqual({ lat: 21.030123, lng: 105.83 });
+    const [, init] = googleFetch.mock.calls[0] as [string, RequestInit];
+    expect((init.headers as Record<string, string>)["X-Goog-FieldMask"]).toBe("id,location");
+  });
+
+  it("is the owner's only, and stops at the monthly cap without calling Google", async () => {
+    requireUserId.mockResolvedValueOnce(null);
+    expect((await position()).status).toBe(403);
+    rpc.mockResolvedValueOnce({ data: "cap", error: null });
+    expect((await position()).status).toBe(429);
+    expect(googleFetch).not.toHaveBeenCalled();
+  });
+
+  it("treats an answer without a location as unavailable", async () => {
+    googleFetch.mockResolvedValueOnce(okJson({ id: "ChIJ-abcdefghij" }));
+    expect((await position()).status).toBe(502);
   });
 });
 

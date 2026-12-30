@@ -1843,6 +1843,58 @@ begin
   exception when insufficient_privilege then null; end;
   reset role;
 
+  -- ============================== app_settings (migration 38): everyone reads, only the admin changes ==============================
+  delete from public.place_fetch_log;
+  update public.app_settings set discover_enabled = true, google_photos_enabled = true;
+  perform set_config('request.jwt.claims', c_viewer, true);
+  set local role authenticated;
+  checks := checks + 1;
+  select count(*) into n from public.app_settings;
+  if n <> 1 then failures := failures || format('a guest should read the 1 settings row, saw %s', n); end if;
+  checks := checks + 1;
+  update public.app_settings set discover_enabled = false;
+  get diagnostics rc = row_count;
+  if rc <> 0 then failures := failures || 'a guest changed the app settings'::text; end if;
+  reset role;
+
+  perform set_config('request.jwt.claims', c_other, true);
+  set local role authenticated;
+  checks := checks + 1;
+  update public.app_settings set google_photos_enabled = false;
+  get diagnostics rc = row_count;
+  if rc <> 0 then failures := failures || 'a signed-in non-admin changed the app settings'::text; end if;
+  reset role;
+
+  perform set_config('request.jwt.claims', c_owner, true);
+  set local role authenticated;
+  checks := checks + 1;
+  update public.app_settings set google_photos_enabled = false where singleton;
+  get diagnostics rc = row_count;
+  if rc <> 1 then failures := failures || 'the admin could not switch Google photos off'::text; end if;
+  checks := checks + 1;
+  select public.reserve_api_call('photos') || ',' || public.reserve_api_call('text_search_atmosphere') into r;
+  if r is distinct from 'off,ok' then failures := failures || format('photos off should give off,ok, got %s', r); end if;
+  checks := checks + 1;
+  update public.app_settings set google_photos_enabled = true, discover_enabled = false where singleton;
+  select concat_ws(',', public.reserve_api_call('text_search_atmosphere'), public.reserve_api_call('text_search_enterprise'), public.reserve_api_call('details_enterprise'), public.reserve_api_call('photos')) into r;
+  if r is distinct from 'off,off,off,off' then failures := failures || format('Discover off should refuse its calls, got %s', r); end if;
+  checks := checks + 1;
+  select public.reserve_api_call('details_pro') into r;
+  if r = 'off' then failures := failures || 'Discover off also stopped the map positions'::text; end if;
+  checks := checks + 1;
+  begin insert into public.app_settings (singleton) values (false); failures := failures || 'a second settings row was added'::text;
+  exception when insufficient_privilege or check_violation then null; end;
+  checks := checks + 1;
+  begin delete from public.app_settings; failures := failures || 'the settings row was deleted'::text;
+  exception when insufficient_privilege then null; end;
+  reset role;
+
+  checks := checks + 1;
+  set local role anon;
+  begin perform 1 from public.app_settings; failures := failures || 'anon can read app_settings'::text;
+  exception when insufficient_privilege then null; end;
+  reset role;
+
   -- ============================== anonymous role (no session) ==============================
   checks := checks + 1;
   set local role anon;

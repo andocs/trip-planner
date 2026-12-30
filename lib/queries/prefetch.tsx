@@ -12,6 +12,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import { screenPath, tripIdFromPath } from "@/lib/trip-path";
 import { fetchBootstrap, type Bootstrap } from "./bootstrap";
 import { qk } from "./keys";
+import { fetchAppSettings } from "@/lib/app-settings";
 import { fetchArrange } from "./arrange-fetch";
 import { fetchLook } from "./look-fetch";
 import type { SavedLook } from "@/lib/looks";
@@ -73,6 +74,7 @@ async function prefetch(pathname: string | null): Promise<{ state: ReturnType<ty
     // Its own try: a missing look (before migration 37, say) must never cost the whole prefetch.
     const lookRead = fetchLook(supabase, b.user.id).catch(() => null);
     const arrangeRead = fetchArrange(supabase, b.user.id).catch(() => null);
+    const settingsRead = fetchAppSettings(supabase).catch(() => null);
     qc.setQueryData(qk.user, b.user);
     qc.setQueryData(qk.openTrip(requested), b.trip);
     if (!b.user.isAnonymous) qc.setQueryData(qk.admin, b.isAdmin);
@@ -89,6 +91,8 @@ async function prefetch(pathname: string | null): Promise<{ state: ReturnType<ty
     }
     const arrange = await arrangeRead;
     if (arrange) qc.setQueryData(qk.arrange(b.user.id), arrange);
+    const settings = await settingsRead;
+    if (settings) qc.setQueryData(qk.appSettings, settings);
     const look = await lookRead;
     if (look) qc.setQueryData(qk.look(b.user.id), look);
     return { state: dehydrate(qc), boot: b, look: look ?? {} };

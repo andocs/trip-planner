@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * `raiseNote` lifts the message above a gradient laid over the map (the Itinerary hero) and lets clicks pass through it. It is
  * off by default: elsewhere the note must stay under buttons that sit on the map (for example the wizard's Add this stop).
  */
-export function MapFallback({ className, raiseNote = false }: { className?: string; raiseNote?: boolean }) {
+export function MapFallback({ className, raiseNote = false, note = "Map unavailable here. Search still works." }: { className?: string; raiseNote?: boolean; note?: string }) {
   return (
     <div className={cn("absolute inset-0 overflow-hidden bg-[var(--sea)]", className)}>
       <svg className="size-full" viewBox="560 90 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden>
@@ -23,7 +23,7 @@ export function MapFallback({ className, raiseNote = false }: { className?: stri
           raiseNote && "pointer-events-none z-10",
         )}
       >
-        Map unavailable here. Search still works.
+        {note}
       </p>
     </div>
   );

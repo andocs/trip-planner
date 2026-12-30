@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/utils";
 import { qk, type TableName } from "./keys";
 
 /** Every table except trips/trip_members has id + trip_id and is edited the same way. */
-export type ChildTable = Exclude<TableName, "trips" | "trip_members" | "api_caps" | "api_usage" | "user_looks">;
+export type ChildTable = Exclude<TableName, "trips" | "trip_members" | "api_caps" | "api_usage" | "user_looks" | "app_settings">;
 export type Row<T extends ChildTable> = Tables<T>;
 export type NewRow<T extends ChildTable> = Omit<TablesInsert<T>, "trip_id">;
 export type Patch<T extends ChildTable> = TablesUpdate<T>;

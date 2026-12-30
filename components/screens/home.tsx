@@ -17,7 +17,7 @@ import {
   HomeStops,
 } from "@/components/home/home-parts";
 import { QuickAdd } from "@/components/home/quick-add";
-import { PageSkeleton } from "@/components/trip-gate";
+import { PageSkeleton, useCanEdit } from "@/components/trip-gate";
 import { Segmented } from "@/components/ui/segmented";
 import { ViewOnlyBanner } from "@/components/view-only-banner";
 import { useBudget } from "@/lib/queries/budget";
@@ -38,6 +38,7 @@ const TABS: { value: Tab; label: string }[] = [
  */
 function Home() {
   const budget = useBudget();
+  const canEdit = useCanEdit();
   const params = useSearchParams();
   if (budget.isPending) return <PageSkeleton />;
 
@@ -50,8 +51,8 @@ function Home() {
   const chrome = (
     <>
       <PhoneTrip className="absolute top-4 right-[7.5rem] left-4 z-10" />
-      {/* Desktop: low on the hero, clear of the stamp and the Add button. */}
-      <ArrangeKebab className="absolute top-[22px] right-[4.5rem] z-20 lg:top-auto lg:right-3 lg:bottom-0.5" />
+      {/* Desktop: the hero's top right corner; the postcard's stamp makes room for it. */}
+      <ArrangeKebab className="absolute top-[22px] right-[4.5rem] z-20 lg:top-8 lg:right-8 lg:size-11" />
       <Link
         href="/settings"
         aria-label="Trip settings"
@@ -63,30 +64,33 @@ function Home() {
   );
 
   return (
-    <HomeLayout
-      only={only}
-      hero={<HomeHero travelers={budget.travelers} chrome={chrome} />}
-      title={<TripTitle travelers={budget.travelers} />}
-      banner={<ViewOnlyBanner />}
-      money={<HomeMoney budget={budget} />}
-      segmented={
-        <Segmented<Tab>
-          label="Home section"
-          value={tab}
-          onChange={(t) => setTabParam(t === "trip" ? null : t)}
-          options={TABS}
-          className="flex w-full lg:hidden"
-        />
-      }
-      nextUp={(className) => <NextUp budget={budget} className={className} />}
-      reminders={(className) => <HomeReminders className={className} />}
-      stops={(className) => <HomeStops className={className} />}
-      owes={<HomeOwes budget={budget} />}
-      readiness={<HomeReadiness />}
-      planned={<PlannedVsSpentCard budget={budget} />}
-      donut={<SpendDonutCard budget={budget} />}
-      quickAdd={<QuickAdd budget={budget} />}
-    />
+    // Desktop: room above the hero for the floating Add button.
+    <div className={canEdit ? "lg:pt-7" : undefined}>
+      <HomeLayout
+        only={only}
+        hero={<HomeHero travelers={budget.travelers} chrome={chrome} />}
+        title={<TripTitle travelers={budget.travelers} />}
+        banner={<ViewOnlyBanner />}
+        money={<HomeMoney budget={budget} />}
+        segmented={
+          <Segmented<Tab>
+            label="Home section"
+            value={tab}
+            onChange={(t) => setTabParam(t === "trip" ? null : t)}
+            options={TABS}
+            className="flex w-full lg:hidden"
+          />
+        }
+        nextUp={(className) => <NextUp budget={budget} className={className} />}
+        reminders={(className) => <HomeReminders className={className} />}
+        stops={(className) => <HomeStops className={className} />}
+        owes={<HomeOwes budget={budget} />}
+        readiness={<HomeReadiness />}
+        planned={<PlannedVsSpentCard budget={budget} />}
+        donut={<SpendDonutCard budget={budget} />}
+        quickAdd={<QuickAdd budget={budget} />}
+      />
+    </div>
   );
 }
 

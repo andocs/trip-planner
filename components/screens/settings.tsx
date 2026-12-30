@@ -11,6 +11,7 @@ import { SectionNav, type SettingsTab as Tab } from "@/components/looks/settings
 import { Appearance } from "@/components/settings/appearance";
 import { CategoriesSection } from "@/components/settings/categories-section";
 import { DestinationsSection } from "@/components/settings/destinations-section";
+import { GoogleFeatures } from "@/components/settings/google-features";
 import { InviteSection } from "@/components/settings/invite-section";
 import { ShareSection } from "@/components/settings/share-section";
 import { StartOver, TripTools } from "@/components/settings/trip-tools";
@@ -20,6 +21,7 @@ import { AccountSection } from "@/components/settings/account-section";
 import { useCanEdit, useRole } from "@/components/trip-gate";
 import { ViewOnlyBanner } from "@/components/view-only-banner";
 import { Button } from "@/components/ui/button";
+import { useIsAdmin } from "@/lib/queries/trip";
 import { setTabParam } from "@/lib/tab-param";
 import { cn } from "@/lib/utils";
 
@@ -30,25 +32,25 @@ const LookChooser = dynamic(() => import("@/components/looks/chooser/chooser").t
 export function SettingsScreen() {
   return (
     <ArrangeProvider>
-    <div className="space-y-4">
-      <header className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" className="-ml-2 lg:hidden">
-          <Link href="/" aria-label="Back to Home">
-            <ArrowLeft className="size-5" aria-hidden />
-          </Link>
-        </Button>
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <ArrangeKebab className="ml-auto" />
-      </header>
-      <SettingsBody />
-    </div>
+      <div className="space-y-4">
+        <header className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="icon" className="-ml-2 lg:hidden">
+            <Link href="/" aria-label="Back to Home">
+              <ArrowLeft className="size-5" aria-hidden />
+            </Link>
+          </Button>
+          <h1 className="text-2xl font-bold">Settings</h1>
+          <ArrangeKebab className="ml-auto" />
+        </header>
+        <SettingsBody />
+      </div>
     </ArrangeProvider>
   );
 }
 
 /**
  * One tab's cards. Every tab stays mounted (only hidden), so an unsaved edit in the Trip form survives a tab change.
- * Beside the side menu the cards are one column.
+ * Beside the side menu the cards are one column, two on a wide screen.
  */
 function Panel({ id, active, side, children }: { id: Tab; active: boolean; side: boolean; children: ReactNode }) {
   return (
@@ -56,7 +58,9 @@ function Panel({ id, active, side, children }: { id: Tab; active: boolean; side:
       id={`settings-${id}`}
       className={cn(
         "scroll-mt-20 gap-4",
-        side ? "min-w-0 grid-cols-[minmax(0,1fr)] lg:col-start-2 lg:row-start-1" : "lg:grid-cols-2 lg:items-start",
+        side
+          ? "min-w-0 grid-cols-[minmax(0,1fr)] lg:col-start-2 lg:row-start-1 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] 2xl:items-start"
+          : "lg:grid-cols-2 lg:items-start",
         active ? "grid" : "hidden",
       )}
     >
@@ -73,6 +77,7 @@ function SettingsBody() {
   const scroll = header === "scroll";
   const canEdit = useCanEdit();
   const owner = useRole() === "owner";
+  const admin = useIsAdmin().data === true;
   if (!canEdit) {
     return (
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
@@ -111,7 +116,9 @@ function SettingsBody() {
   return (
     <div
       className={
-        side ? "grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-x-6" : "space-y-4"
+        side
+          ? "grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-x-6"
+          : "space-y-4"
       }
     >
       <SectionNav value={tab} onChange={selectTab} />
@@ -168,9 +175,7 @@ function SettingsBody() {
           <div className="min-w-0 space-y-4">
             <TripTools />
           </div>
-          <div className="space-y-4">
-            {owner && <StartOver />}
-          </div>
+          <div className="space-y-4">{owner && <StartOver />}</div>
         </Board>
       </Panel>
       <Panel id="app" side={side} active={scroll || tab === "app"}>
@@ -180,8 +185,11 @@ function SettingsBody() {
           className="lg:col-span-2"
           cards={[
             { id: "theme", label: "Theme", zone: column(1), node: <Appearance /> },
-            ...(scroll || tab === "app" ? [{ id: "look", label: "Your look", zone: column(1), node: <LookChooser /> }] : []),
+            ...(scroll || tab === "app"
+              ? [{ id: "look", label: "Your look", zone: column(1), node: <LookChooser /> }]
+              : []),
             { id: "account", label: "Account", zone: column(2), node: <AccountSection /> },
+            ...(admin ? [{ id: "google", label: "Google features", zone: column(2), node: <GoogleFeatures /> }] : []),
           ]}
         >
           <div className="min-w-0 space-y-4">
@@ -191,6 +199,7 @@ function SettingsBody() {
           </div>
           <div className="space-y-4">
             <AccountSection />
+            {admin && <GoogleFeatures />}
           </div>
         </Board>
       </Panel>

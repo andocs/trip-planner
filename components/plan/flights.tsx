@@ -120,66 +120,77 @@ function FlightsPage() {
   const update = useUpdateRow("flights", "flight");
   const sheet = useSheet<Flight>();
   const groups = groupFlights(flights);
+  // Legs joined by a layover stay together; on a wide screen each such journey is a column.
+  const journeys: { group: FlightGroup<Flight>; layover: ReturnType<typeof layoverBetween> }[][] = [];
+  groups.forEach((group, i) => {
+    // A connection between two legs is judged on the flight each stands for (the pick, else the first).
+    const layover = i === 0 ? null : layoverBetween(groupLead(groups[i - 1]), groupLead(group));
+    if (layover) journeys[journeys.length - 1].push({ group, layover });
+    else journeys.push([{ group, layover }]);
+  });
   // The sticky bar sits outside the section, so it stays on screen past the last pass too.
   const sticky = useLook("flights").header === "sticky" && flights.length > 0;
 
   const header = <FlightsHeader flights={flights} onAdd={sheet.openAdd} />;
   const legs = (
     <>
-        {isPending ? (
-          <Skeleton className="h-48 rounded-[calc(22px*var(--rs,1))]" />
-        ) : flights.length === 0 ? (
-          <Card className="flex flex-col items-center gap-3 px-5 py-9 text-center">
-            <Plane className="size-10 text-fg-muted" strokeWidth={1.8} aria-hidden />
-            <h3 className="font-display text-2xl font-extrabold tracking-tight">No flights yet</h3>
-            <p className="max-w-[40ch] text-fg-muted">
-              <EmptyText>
-                Add a flight and it becomes a boarding pass: route, times, terminal, gate and seat in one place. Prices
-                count toward your planned budget.
-              </EmptyText>
-            </p>
-            <EditOnly>
-              <Button onClick={sheet.openAdd}>
-                <Plus className="size-[18px]" aria-hidden />
-                Add a flight
-              </Button>
-            </EditOnly>
-          </Card>
-        ) : (
-          <ul className="space-y-4">
-            {groups.map((g, i) => {
-              // A connection between two legs is judged on the flight each stands for (the pick, else the first).
-              const layover = i === 0 ? null : layoverBetween(groupLead(groups[i - 1]), groupLead(g));
-              const options = g.items.length > 1;
-              return (
-                <Fragment key={g.key}>
-                  {layover && <LayoverPill minutes={layover.minutes} airport={layover.airport} />}
-                  {(g.label || options) && <LegHeading group={g} />}
-                  {g.items.map((f) => (
-                    <li key={f.id}>
-                      <BoardingPass
-                        flight={f}
-                        bookingRef={byFlight.get(f.id)?.booking_ref ?? null}
-                        onOpen={() => sheet.openEdit(f)}
-                        onStatus={(status) => update.mutate({ id: f.id, patch: { status } })}
-                        pick={
-                          options
-                            ? {
-                                picked: inPlan(f.status),
-                                onPick: () => {
-                                  for (const p of pickPatches(g, f.id)) update.mutate({ id: p.id, patch: { status: p.status as Flight["status"] } });
-                                },
-                              }
-                            : undefined
-                        }
-                      />
-                    </li>
-                  ))}
-                </Fragment>
-              );
-            })}
-          </ul>
-        )}
+      {isPending ? (
+        <Skeleton className="h-48 rounded-[calc(22px*var(--rs,1))]" />
+      ) : flights.length === 0 ? (
+        <Card className="flex flex-col items-center gap-3 px-5 py-9 text-center">
+          <Plane className="size-10 text-fg-muted" strokeWidth={1.8} aria-hidden />
+          <h3 className="font-display text-2xl font-extrabold tracking-tight">No flights yet</h3>
+          <p className="max-w-[40ch] text-fg-muted">
+            <EmptyText>
+              Add a flight and it becomes a boarding pass: route, times, terminal, gate and seat in one place. Prices
+              count toward your planned budget.
+            </EmptyText>
+          </p>
+          <EditOnly>
+            <Button onClick={sheet.openAdd}>
+              <Plus className="size-[18px]" aria-hidden />
+              Add a flight
+            </Button>
+          </EditOnly>
+        </Card>
+      ) : (
+        <div className={cn("grid gap-4", journeys.length > 1 && "2xl:grid-cols-2 2xl:items-start")}>
+          {journeys.map((legs) => (
+            <ul key={legs[0].group.key} className="min-w-0 space-y-4">
+              {legs.map(({ group: g, layover }) => {
+                const options = g.items.length > 1;
+                return (
+                  <Fragment key={g.key}>
+                    {layover && <LayoverPill minutes={layover.minutes} airport={layover.airport} />}
+                    {(g.label || options) && <LegHeading group={g} />}
+                    {g.items.map((f) => (
+                      <li key={f.id}>
+                        <BoardingPass
+                          flight={f}
+                          bookingRef={byFlight.get(f.id)?.booking_ref ?? null}
+                          onOpen={() => sheet.openEdit(f)}
+                          onStatus={(status) => update.mutate({ id: f.id, patch: { status } })}
+                          pick={
+                            options
+                              ? {
+                                  picked: inPlan(f.status),
+                                  onPick: () => {
+                                    for (const p of pickPatches(g, f.id))
+                                      update.mutate({ id: p.id, patch: { status: p.status as Flight["status"] } });
+                                  },
+                                }
+                              : undefined
+                          }
+                        />
+                      </li>
+                    ))}
+                  </Fragment>
+                );
+              })}
+            </ul>
+          ))}
+        </div>
+      )}
     </>
   );
 

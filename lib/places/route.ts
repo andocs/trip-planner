@@ -15,6 +15,7 @@ const STATUS: Record<PlacesErrorCode, number> = {
   unavailable: 502,
   bad_request: 400,
   forbidden: 403,
+  off: 403,
 };
 
 /** A fixed, generic error. Google's own error text, headers and URLs never get this far. */
@@ -76,6 +77,7 @@ export async function placesRoute<S extends z.ZodType>(
       if (error) return fail("not_configured"); // e.g. the migration is not applied yet: fail closed
       if (data === "cap") return fail("cap");
       if (data === "rate") return fail("rate");
+      if (data === "off") return fail("off"); // the admin switched this Google feature off (migration 38)
       if (data !== "ok") return fail("unavailable");
     } catch {
       return fail("unavailable");

@@ -81,7 +81,7 @@
   }
   .lk-stamp {
     top: 24px;
-    right: 28px;
+    right: 88px; /* the Arrange menu sits in the corner */
     padding: 22px 20px 16px;
     transform: rotate(3deg);
   }

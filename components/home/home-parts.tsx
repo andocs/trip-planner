@@ -69,7 +69,7 @@ export function HomeHero({ travelers, chrome }: { travelers: Budget["travelers"]
     >
       <RouteMap bottomInset={150} />
       {chrome}
-      <div className="lk-title-card absolute inset-x-5 bottom-14z-10 hidden rounded-[calc(20px*var(--rs,1))] bg-surface p-4 shadow-float lg:block dark:ring-1 dark:ring-border">
+      <div className="lk-title-card absolute inset-x-5 bottom-14 z-10 hidden rounded-[calc(20px*var(--rs,1))] bg-surface p-4 shadow-float lg:block dark:ring-1 dark:ring-border">
         <TripTitle travelers={travelers} />
       </div>
     </section>

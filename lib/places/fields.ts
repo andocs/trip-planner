@@ -56,5 +56,8 @@ export const SEARCH_MASK = [
 /** Opening a place: its weekly hours. */
 export const DETAILS_MASK = "id,regularOpeningHours";
 
+/** Asking again where a saved place is, once its stored position is 30 days old. */
+export const POSITION_MASK = "id,location";
+
 /** The quota SKUs reserved before a call. Keep in step with api_caps in the migration. */
-export type Sku = "text_search_atmosphere" | "details_enterprise" | "photos";
+export type Sku = "text_search_atmosphere" | "details_enterprise" | "details_pro" | "photos";

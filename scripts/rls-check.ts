@@ -367,6 +367,22 @@ async function main() {
       // Reserving spends a real unit of the monthly cap, so it is only exercised on the throwaway local stack.
       const r = await owner.rpc("reserve_api_call", { p_sku: "photos" });
       check("owner can reserve a Google call", r.data === "ok");
+      // The admin's switches (migration 38): readable by members, changed by the admin only, enforced in reserve_api_call.
+      const row = (await viewer.from("app_settings").select("discover_enabled, google_photos_enabled").maybeSingle()).data;
+      check("viewer can read the app settings", !!row);
+      for (const [who, db] of [["viewer", viewer], ["stranger", stranger]] as const)
+        check(
+          `${who} cannot change the app settings`,
+          ((await db.from("app_settings").update({ discover_enabled: false }).eq("singleton", true).select()).data ?? []).length === 0,
+        );
+      if (row) {
+        const set = (v: Partial<typeof row>) => owner.from("app_settings").update(v).eq("singleton", true).select();
+        check("admin can switch Discover off", ((await set({ discover_enabled: false })).data ?? []).length === 1);
+        check("no search is reserved while Discover is off", (await owner.rpc("reserve_api_call", { p_sku: "text_search_atmosphere" })).data === "off");
+        await set({ discover_enabled: true, google_photos_enabled: false });
+        check("no photo is reserved while Google photos are off", (await owner.rpc("reserve_api_call", { p_sku: "photos" })).data === "off");
+        await set(row); // back to how it was
+      }
       check("an unknown sku fails closed", (await owner.rpc("reserve_api_call", { p_sku: "nope" })).data === "cap");
       check(
         "owner can reserve a description search (migration 14)",

@@ -3,6 +3,7 @@
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { fetchAppSettings } from "@/lib/app-settings";
 import type { Trip } from "@/lib/queries/trip";
 import { getSupabase } from "@/lib/supabase/client";
 import { qk } from "./queries/keys";
@@ -44,6 +45,7 @@ export function useWarmCache(tripId: string) {
       for (const table of CHILD_TABLES) {
         void qc.prefetchQuery({ queryKey: qk.table(table, tripId), queryFn: () => fetchRows(table, tripId) });
       }
+      void qc.prefetchQuery({ queryKey: qk.appSettings, queryFn: () => fetchAppSettings(getSupabase()), retry: false });
       void qc.prefetchQuery({ queryKey: peopleKey(tripId), queryFn: () => fetchPeople(tripId) });
     };
     if (typeof requestIdleCallback === "function") {
