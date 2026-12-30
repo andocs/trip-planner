@@ -198,18 +198,21 @@ function FlightsPage() {
     <div className="space-y-4">
       <Board
         name="flights"
-        top={header}
         cards={[
-          { id: "flights", label: "Flights", zone: 0, node: <div className="space-y-3.5">{legs}</div> },
-          { id: "transfers", label: "Transfers", zone: 0, node: <Transfers /> },
+          { id: "flights", label: "Flights", node: <section aria-label="Flights">{legs}</section> },
+          { id: "transfers", label: "Transfers", node: <Transfers /> },
         ]}
       >
-        {sticky && header}
-        <section aria-label="Flights" className="space-y-3.5">
-          {!sticky && header}
-          {legs}
-        </section>
-        <Transfers />
+        {(slot) => (
+          <>
+            {sticky && header}
+            <div className="space-y-3.5">
+              {!sticky && header}
+              {slot("flights")}
+            </div>
+            {slot("transfers")}
+          </>
+        )}
       </Board>
       {sheet.mounted && <FlightSheet sheet={sheet} />}
     </div>

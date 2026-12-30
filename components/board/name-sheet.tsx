@@ -32,6 +32,7 @@ export function NameSheet({
       open
       onOpenChange={(o) => !o && onCancel()}
       title="What should we call you?"
+      eyebrow="Trip"
       description="The trip owner and the others will see this next to your votes and comments. Only people on this trip can see it."
       footer={
         <div className="flex gap-3">

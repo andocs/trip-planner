@@ -68,11 +68,12 @@ export function StopView({
       open
       onOpenChange={(o) => !o && onClose()}
       title={item.activity}
+      eyebrow="Itinerary"
+      side
       description={[item.type, item.city].filter(Boolean).join(" · ") || undefined}
       badge={
         <span className={cn("inline-flex min-h-6 items-center rounded-full px-2 text-xs font-extrabold", item.tentative ? "bg-warn-tint text-warn-text" : "bg-teal-tint text-teal")}>{status}</span>
       }
-      className="md:top-0 md:right-0 md:left-auto md:h-dvh md:max-h-none md:w-[27.5rem] md:translate-x-0 md:translate-y-0 md:rounded-l-3xl md:rounded-r-none"
       headerExtra={
         canEdit || board ? (
           <DropdownMenu.Root>

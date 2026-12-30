@@ -2,21 +2,26 @@
 
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Drawer } from "vaul";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
+import { runSheet, type SheetKind } from "./sheet-motion";
 
 type SheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** The small line above the title: the part of the trip this sheet belongs to ("Places", "Spend"). */
+  eyebrow?: string;
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
   /** From 768px up, slide in from the right edge as a full-height panel instead of a centred dialog. Phones are unchanged. */
   side?: boolean;
+  /** This sheet is the edit form of the view that is open under it: the two change over in place instead of stacking up. */
+  over?: boolean;
   /** Something small in the header beside Close, e.g. a "more" menu. */
   headerExtra?: ReactNode;
   /** A small chip on the same line as the description (e.g. the status of a place). */
@@ -37,22 +42,49 @@ function SubLine({ badge, children }: { badge?: ReactNode; children: ReactNode }
 
 /**
  * Form container for every add/edit flow. A bottom sheet on phones (body scrolls, footer stays
- * pinned above the keyboard), a centered dialog from 768px up. The body and footer are shared.
+ * pinned above the keyboard), a centered dialog from 768px up, or a side panel with `side` (the larger forms and every view).
+ * The look is app/sheets.css, the movement is sheet-motion.ts.
  */
 export function Sheet(props: SheetProps) {
   const dialog = useMedia("(min-width: 768px)");
   return dialog ? <CenteredDialog {...props} /> : <BottomSheet {...props} />;
 }
 
+/** The top of a sheet. It sits inside the dialog, so it can also start and end the sheet's movement. */
+function Head({
+  kind,
+  over,
+  eyebrow,
+  headerExtra,
+  close,
+  children,
+}: Pick<SheetProps, "eyebrow" | "headerExtra" | "over"> & { kind: SheetKind; close: ReactNode; children: ReactNode }) {
+  const head = useRef<HTMLDivElement>(null);
+  const [inPlace] = useState(over); // how it opened; the view under it may close first
+  useLayoutEffect(() => {
+    const sheet = head.current?.closest<HTMLElement>(".sh");
+    if (sheet) return runSheet(sheet, kind, inPlace);
+  }, [kind, inPlace]);
+  return (
+    <div ref={head} className="sh-head">
+      <div className="min-w-0 flex-1">
+        {eyebrow && <p className="sh-eye">{eyebrow}</p>}
+        {children}
+      </div>
+      <div className="flex items-center">
+        {headerExtra}
+        {close}
+      </div>
+    </div>
+  );
+}
+
 function Body({ children, footer }: Pick<SheetProps, "children" | "footer">) {
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">{children}</div>
-      {footer && (
-        <div className="shrink-0 border-t border-border bg-surface px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-          {footer}
-        </div>
-      )}
+      <div className="sh-tear" aria-hidden />
+      <div className="sh-body">{children}</div>
+      {footer && <div className="sh-foot">{footer}</div>}
     </>
   );
 }
@@ -77,16 +109,13 @@ function useRestoreFocus(open: boolean) {
   };
 }
 
-const closeClass =
-  "-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg";
-
-function BottomSheet({ open, onOpenChange, title, description, children, footer, className, headerExtra, badge }: SheetProps) {
+function BottomSheet({ open, onOpenChange, title, eyebrow, description, children, footer, className, headerExtra, badge, over }: SheetProps) {
   const restoreFocus = useRestoreFocus(open);
   const content = useRef<HTMLDivElement>(null);
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--scrim)]" />
+        <Drawer.Overlay className="sh-scrim" />
         <Drawer.Content
           ref={content}
           tabIndex={-1}
@@ -97,30 +126,32 @@ function BottomSheet({ open, onOpenChange, title, description, children, footer,
           }}
           onCloseAutoFocus={restoreFocus}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[calc(28px*var(--rs,1))] bg-surface shadow-[var(--shadow-sheet)] outline-none",
+            "sh fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[calc(28px*var(--rs,1))] shadow-[var(--shadow-sheet)] outline-none",
             className,
           )}
         >
-          <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-line-strong" aria-hidden />
-          <div className="flex items-start justify-between gap-4 px-5 pt-3 pb-2">
-            <div>
-              <Drawer.Title className="font-display text-2xl font-extrabold tracking-tight">{title}</Drawer.Title>
-              <SubLine badge={badge}>
-                {description ? (
-                  <Drawer.Description className="text-sm text-fg-muted">{description}</Drawer.Description>
-                ) : (
-                  <Drawer.Description className="sr-only">{title}</Drawer.Description>
-                )}
-              </SubLine>
-            </div>
-            <div className="flex items-center">
-              {headerExtra}
-              <Drawer.Close className={closeClass}>
+          <div className="sh-grab" aria-hidden />
+          <Head
+            kind="bottom"
+            over={over}
+            eyebrow={eyebrow}
+            headerExtra={headerExtra}
+            close={
+              <Drawer.Close>
                 <X className="size-5" aria-hidden />
                 <span className="sr-only">Close</span>
               </Drawer.Close>
-            </div>
-          </div>
+            }
+          >
+            <Drawer.Title className="font-display font-extrabold tracking-tight">{title}</Drawer.Title>
+            <SubLine badge={badge}>
+              {description ? (
+                <Drawer.Description className="text-sm">{description}</Drawer.Description>
+              ) : (
+                <Drawer.Description className="sr-only">{title}</Drawer.Description>
+              )}
+            </SubLine>
+          </Head>
           <Body footer={footer}>{children}</Body>
         </Drawer.Content>
       </Drawer.Portal>
@@ -128,41 +159,43 @@ function BottomSheet({ open, onOpenChange, title, description, children, footer,
   );
 }
 
-function CenteredDialog({ open, onOpenChange, title, description, children, footer, className, side, headerExtra, badge }: SheetProps) {
+function CenteredDialog({ open, onOpenChange, title, eyebrow, description, children, footer, className, side, headerExtra, badge, over }: SheetProps) {
   const restoreFocus = useRestoreFocus(open);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--scrim)]" />
+        <Dialog.Overlay className="sh-scrim" />
         <Dialog.Content
           onCloseAutoFocus={restoreFocus}
           className={cn(
-            "fixed z-50 flex flex-col bg-surface outline-none",
+            "sh fixed z-50 flex flex-col overflow-hidden outline-none",
             side
-              ? "sheet-side inset-y-0 right-0 h-dvh w-[min(27.5rem,100vw)] rounded-l-3xl shadow-[-16px_0_48px_rgb(0_0_0/0.25)] dark:shadow-[0_0_0_1px_var(--line),-16px_0_48px_rgb(0_0_0/0.5)]"
+              ? "inset-y-0 right-0 h-dvh w-[min(27.5rem,100vw)] rounded-l-[calc(28px*var(--rs,1))] shadow-[-16px_0_48px_rgb(0_0_0/0.25)] dark:shadow-[0_0_0_1px_var(--line),-16px_0_48px_rgb(0_0_0/0.5)]"
               : "top-1/2 left-1/2 max-h-[90dvh] w-[min(32.5rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-3xl shadow-[0_24px_60px_rgb(0_0_0/0.3)] dark:shadow-[0_0_0_1px_var(--line),0_24px_60px_rgb(0_0_0/0.5)]",
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-2">
-            <div>
-              <Dialog.Title className="font-display text-2xl font-extrabold tracking-tight">{title}</Dialog.Title>
-              <SubLine badge={badge}>
-                {description ? (
-                  <Dialog.Description className="text-sm text-fg-muted">{description}</Dialog.Description>
-                ) : (
-                  <Dialog.Description className="sr-only">{title}</Dialog.Description>
-                )}
-              </SubLine>
-            </div>
-            <div className="flex items-center">
-              {headerExtra}
-              <Dialog.Close className={closeClass}>
+          <Head
+            kind={side ? "side" : "dialog"}
+            over={over}
+            eyebrow={eyebrow}
+            headerExtra={headerExtra}
+            close={
+              <Dialog.Close>
                 <X className="size-5" aria-hidden />
                 <span className="sr-only">Close</span>
               </Dialog.Close>
-            </div>
-          </div>
+            }
+          >
+            <Dialog.Title className="font-display font-extrabold tracking-tight">{title}</Dialog.Title>
+            <SubLine badge={badge}>
+              {description ? (
+                <Dialog.Description className="text-sm">{description}</Dialog.Description>
+              ) : (
+                <Dialog.Description className="sr-only">{title}</Dialog.Description>
+              )}
+            </SubLine>
+          </Head>
           <Body footer={footer}>{children}</Body>
         </Dialog.Content>
       </Dialog.Portal>

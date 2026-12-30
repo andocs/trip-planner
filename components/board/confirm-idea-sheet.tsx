@@ -30,6 +30,7 @@ export function ConfirmIdeaSheet({
       open
       onOpenChange={(o) => !o && onClose()}
       title={`Confirm “${idea.name}”?`}
+      eyebrow="Places"
       description={
         idea.kind === "stay"
           ? "A confirmed stay is also added to the Stays page, as a planned booking."

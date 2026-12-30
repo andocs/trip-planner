@@ -56,6 +56,7 @@ export function ShareSection() {
   const confirmSheet = confirm && (
     <ConfirmSheet
       title={confirm === "replace" ? "Create a new view-only link?" : "Stop sharing?"}
+      eyebrow="Settings"
       description={
         confirm === "replace"
           ? "The current link stops working. Send the new one to anyone who should still see the plan."

@@ -240,6 +240,7 @@ export function ItinerarySheet({
       }}
       side
       title={sheet.row ? "Edit activity" : "Add activity"}
+      eyebrow="Itinerary"
       description={[typeChip || null, sheet.row ? null : dayNumber === null ? "No day yet" : `Day ${dayNumber}${picked ? ` · ${formatDay(picked)}` : ""}`].filter(Boolean).join(" · ") || undefined}
       badge={
         sheet.row ? (
@@ -279,7 +280,7 @@ export function ItinerarySheet({
       )}
       <FormGroup icon={MapPin} title="The activity">
         <div>
-          <span className="mb-1.5 block text-[13px] font-bold text-fg-muted">Category</span>
+          <span className="field-label mb-1.5 block text-[13px] font-bold text-fg-muted">Category</span>
           <CategoryMenu current={typeChip} onPick={chooseCategory}>
             <button type="button" aria-label="Category" className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface-2 px-3.5 text-left transition-colors hover:bg-line">
               <CategoryGlyph label={typeChip} className="size-5 shrink-0 text-teal" />
@@ -373,7 +374,7 @@ export function ItinerarySheet({
 
       <FormGroup icon={Clock} title="When">
         <div className="space-y-2">
-          <span className="block text-[13px] font-bold text-fg-muted">Day</span>
+          <span className="field-label block text-[13px] font-bold text-fg-muted">Day</span>
           <div role="group" aria-label="Day" className="-mx-5 -my-1 flex gap-2 overflow-x-auto px-5 py-1.5 [scrollbar-width:none]">
             {dayList.map((d) => {
               const date = dayDate(d);

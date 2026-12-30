@@ -29,6 +29,8 @@ const LookChooser = dynamic(() => import("@/components/looks/chooser/chooser").t
   ssr: false,
 });
 
+const SLOT = "min-w-0 empty:hidden";
+
 export function SettingsScreen() {
   return (
     <ArrangeProvider>
@@ -86,18 +88,21 @@ function SettingsBody() {
         </div>
         <Board
           name="settings-view"
-          className="lg:col-span-2"
           cards={[
-            { id: "theme", label: "Theme", zone: 1, node: <Appearance /> },
-            { id: "look", label: "Your look", zone: 1, node: <LookChooser /> },
-            { id: "account", label: "Account", zone: 2, node: <AccountSection /> },
+            { id: "theme", label: "Theme", node: <Appearance /> },
+            { id: "look", label: "Your look", node: <LookChooser /> },
+            { id: "account", label: "Account", node: <AccountSection /> },
           ]}
         >
-          <div className="min-w-0 space-y-4">
-            <Appearance />
-            <LookChooser />
-          </div>
-          <AccountSection />
+          {(slot) => (
+            <>
+              <div className="flex min-w-0 flex-col gap-4">
+                {slot("theme", SLOT)}
+                {slot("look", SLOT)}
+              </div>
+              <div className="flex min-w-0 flex-col gap-4 empty:hidden">{slot("account", SLOT)}</div>
+            </>
+          )}
         </Board>
       </div>
     );
@@ -111,8 +116,6 @@ function SettingsBody() {
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById(`settings-${t}`)?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
   };
-  // Beside the side menu the cards are one column; otherwise two on a desktop.
-  const column = (zone: 1 | 2): 0 | 1 | 2 => (side ? 0 : zone);
   return (
     <div
       className={
@@ -126,81 +129,86 @@ function SettingsBody() {
         <Board
           name="settings-trip"
           active={tab === "trip"}
-          className="lg:col-span-2"
           cards={[
-            { id: "trip", label: "Trip", zone: column(1), node: <TripForm /> },
-            { id: "destinations", label: "Destinations", zone: column(2), node: <DestinationsSection /> },
-            { id: "categories", label: "Budget categories", zone: column(2), node: <CategoriesSection /> },
+            { id: "trip", label: "Trip", node: <TripForm /> },
+            { id: "destinations", label: "Destinations", node: <DestinationsSection /> },
+            { id: "categories", label: "Budget categories", node: <CategoriesSection /> },
           ]}
         >
-          <div className="min-w-0 space-y-4">
-            <TripForm />
-          </div>
-          <div className="space-y-4">
-            <DestinationsSection />
-            <CategoriesSection />
-          </div>
+          {(slot) => (
+            <>
+              <div className="flex min-w-0 flex-col gap-4">{slot("trip", SLOT)}</div>
+              <div className="flex min-w-0 flex-col gap-4 empty:hidden">
+                {slot("destinations", SLOT)}
+                {slot("categories", SLOT)}
+              </div>
+            </>
+          )}
         </Board>
       </Panel>
       <Panel id="people" side={side} active={scroll || tab === "people"}>
         <Board
           name="settings-people"
           active={tab === "people"}
-          className="lg:col-span-2"
           cards={[
-            { id: "travelers", label: "Travelers", zone: column(1), node: <TravelersSection /> },
-            ...(owner ? [{ id: "invite", label: "Invite link", zone: column(2), node: <InviteSection /> }] : []),
-            ...(owner ? [{ id: "share", label: "View-only link", zone: column(2), node: <ShareSection /> }] : []),
+            { id: "travelers", label: "Travelers", node: <TravelersSection /> },
+            ...(owner ? [{ id: "invite", label: "Invite link", node: <InviteSection /> }] : []),
+            ...(owner ? [{ id: "share", label: "View-only link", node: <ShareSection /> }] : []),
           ]}
         >
-          <div className="min-w-0 space-y-4">
-            <TravelersSection />
-          </div>
-          <div className="space-y-4">
-            {owner && <InviteSection />}
-            {owner && <ShareSection />}
-          </div>
+          {(slot) => (
+            <>
+              <div className="flex min-w-0 flex-col gap-4">{slot("travelers", SLOT)}</div>
+              <div className="flex min-w-0 flex-col gap-4 empty:hidden">
+                {slot("invite", SLOT)}
+                {slot("share", SLOT)}
+              </div>
+            </>
+          )}
         </Board>
       </Panel>
       <Panel id="data" side={side} active={scroll || tab === "data"}>
         <Board
           name="settings-data"
           active={tab === "data"}
-          className="lg:col-span-2"
           cards={[
-            { id: "tools", label: "Trip tools", zone: column(1), node: <TripTools /> },
-            ...(owner ? [{ id: "startover", label: "Start over", zone: column(2), node: <StartOver /> }] : []),
+            { id: "tools", label: "Trip tools", node: <TripTools /> },
+            ...(owner ? [{ id: "startover", label: "Start over", node: <StartOver /> }] : []),
           ]}
         >
-          <div className="min-w-0 space-y-4">
-            <TripTools />
-          </div>
-          <div className="space-y-4">{owner && <StartOver />}</div>
+          {(slot) => (
+            <>
+              <div className="flex min-w-0 flex-col gap-4">{slot("tools", SLOT)}</div>
+              <div className="flex min-w-0 flex-col gap-4 empty:hidden">{slot("startover", SLOT)}</div>
+            </>
+          )}
         </Board>
       </Panel>
       <Panel id="app" side={side} active={scroll || tab === "app"}>
         <Board
           name="settings-app"
           active={tab === "app"}
-          className="lg:col-span-2"
           cards={[
-            { id: "theme", label: "Theme", zone: column(1), node: <Appearance /> },
+            { id: "theme", label: "Theme", node: <Appearance /> },
             ...(scroll || tab === "app"
-              ? [{ id: "look", label: "Your look", zone: column(1), node: <LookChooser /> }]
+              ? [{ id: "look", label: "Your look", node: <LookChooser /> }]
               : []),
-            { id: "account", label: "Account", zone: column(2), node: <AccountSection /> },
-            ...(admin ? [{ id: "google", label: "Google features", zone: column(2), node: <GoogleFeatures /> }] : []),
+            { id: "account", label: "Account", node: <AccountSection /> },
+            ...(admin ? [{ id: "google", label: "Google features", node: <GoogleFeatures /> }] : []),
           ]}
         >
-          <div className="min-w-0 space-y-4">
-            <Appearance />
-            {/* Mounted only while its tab is open: the other panels stay mounted, just hidden. */}
-            {(scroll || tab === "app") && <LookChooser />}
-          </div>
-          <div className="space-y-4">
-            <AccountSection />
-            {admin && <GoogleFeatures />}
-          </div>
+          {(slot) => (
+            <>
+              <div className="flex min-w-0 flex-col gap-4">
+                {slot("theme", SLOT)}
+                {slot("look", SLOT)}
+              </div>
+              <div className="flex min-w-0 flex-col gap-4 empty:hidden">
+                {slot("account", SLOT)}
+                {slot("google", SLOT)}
+              </div>
+            </>
+          )}
         </Board>
       </Panel>
     </div>

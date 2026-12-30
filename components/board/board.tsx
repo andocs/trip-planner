@@ -239,6 +239,7 @@ export function Board() {
       {deleting && (
         <ConfirmSheet
           title="Delete this place?"
+          eyebrow="Places"
           description={`“${deleting.name}” will be deleted, with its photos, votes and comments. You can undo it for a few seconds.`}
           confirmLabel="Delete"
           onClose={() => setDeleting(null)}
@@ -252,6 +253,7 @@ export function Board() {
       {readd && (
         <ConfirmSheet
           title="Already in the itinerary"
+          eyebrow="Itinerary"
           description={`“${readd.name}” is already on the itinerary (${usageLabel(usage.get(readd.key))}). Add it again?`}
           confirmLabel="Add again"
           onClose={() => setReadd(null)}
@@ -262,7 +264,7 @@ export function Board() {
         />
       )}
       {stopFor && <TentativeSheet idea={stopFor} onClose={() => setStopFor(null)} />}
-      {editing && <IdeaModal kind={editing.kind} idea={editing} cities={cities} onClose={() => setEditing(null)} />}
+      {editing && <IdeaModal kind={editing.kind} idea={editing} cities={cities} over={opened?.key === editing.key} onClose={() => setEditing(null)} />}
     </>
   );
 

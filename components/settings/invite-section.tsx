@@ -59,6 +59,7 @@ export function InviteSection() {
   const confirm = confirming && (
     <ConfirmSheet
       title="Create a new invite link?"
+      eyebrow="Settings"
       description="The current link stops working and everyone who joined with it loses access until you send them the new link."
       confirmLabel="Create new link"
       onClose={() => setConfirming(false)}

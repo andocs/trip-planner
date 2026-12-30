@@ -67,7 +67,7 @@ export function QuickAddMenu({
 
   return (
     <>
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen} title="Add to trip">
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen} title="Add to trip" eyebrow="Quick add">
         <ul className="grid grid-cols-1 gap-2 pb-2 sm:grid-cols-2">
           {actions.map(({ key, label, hint, icon: Icon, open }) => (
             <li key={key}>

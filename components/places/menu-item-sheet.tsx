@@ -68,6 +68,7 @@ export function MenuItemSheet({
       open={sheet.open}
       onOpenChange={sheet.setOpen}
       title={sheet.row ? "Edit dish" : "Add dish"}
+      eyebrow="Places"
       mode={sheet.mode}
       onSubmit={onSubmit}
       keepAdding={{ value: keepAdding, onChange: setKeepAdding }}

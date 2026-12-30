@@ -1,18 +1,16 @@
 /*
  * "Arrange cards": the order an account gave a page's cards, separately for phone and desktop.
- * A layout is a list of zones, each a list of card ids. Phones have one zone. Desktop has four: full width above the
- * columns, left column, right column, full width below.
+ * A page's layout never changes: it has one slot per card, and arranging only changes which card sits in which slot.
+ * A saved order lists card ids; the first card sits in the first slot, and so on. It is stored as one list per device.
+ * Older desktop saves have four lists (full width, left column, right column, full width); they are read as one.
  */
 
 export type Device = "phone" | "desktop";
-export type Zone = 0 | 1 | 2 | 3;
-export type Layout = string[][];
-export type SavedArrange = { [board: string]: { phone?: Layout; desktop?: Layout } };
-/** A card of a page, and the desktop zone it sits in until moved. */
-export type CardSpec = { id: string; zone: Zone };
+export type SavedArrange = { [board: string]: { phone?: string[][]; desktop?: string[][] } };
 export type Direction = "up" | "down" | "left" | "right";
+export type Box = { left: number; top: number; right: number; bottom: number };
 
-const ZONES: Record<Device, number> = { phone: 1, desktop: 4 };
+const LISTS: Record<Device, number[]> = { phone: [1], desktop: [1, 4] };
 const NAME = /^[\w:.& '-]{1,60}$/;
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -23,72 +21,60 @@ export function parseArrange(value: unknown): SavedArrange {
   for (const [board, devices] of Object.entries(value)) {
     if (!NAME.test(board) || board.startsWith("__") || !isObject(devices)) continue;
     for (const device of ["phone", "desktop"] as const) {
-      const zones = devices[device];
-      if (!Array.isArray(zones) || zones.length !== ZONES[device]) continue;
-      if (!zones.every((z) => Array.isArray(z) && z.every((id) => typeof id === "string" && id.length > 0 && id.length <= 80))) continue;
-      (out[board] ??= {})[device] = zones as Layout;
+      const lists = devices[device];
+      if (!Array.isArray(lists) || !LISTS[device].includes(lists.length)) continue;
+      if (!lists.every((z) => Array.isArray(z) && z.every((id) => typeof id === "string" && id.length > 0 && id.length <= 80))) continue;
+      (out[board] ??= {})[device] = lists as string[][];
     }
   }
   return out;
 }
 
-export function defaultLayout(cards: CardSpec[], device: Device): Layout {
-  const zones: Layout = Array.from({ length: ZONES[device] }, () => []);
-  for (const c of cards) zones[device === "phone" ? 0 : c.zone].push(c.id);
-  return zones;
-}
+/** Row by row: the left card, then the one beside it. */
+const readRows = (left: string[], right: string[]) =>
+  Array.from({ length: Math.max(left.length, right.length) }, (_, i) => [left[i], right[i]]).flat().filter((id) => id !== undefined);
 
 /**
- * The saved layout for the cards the page has now. A card the save doesn't know (new since) joins its default zone. An
- * id the page doesn't have right now is kept, so a card that is only sometimes there keeps its place.
+ * The saved order for the cards the page has now (`cards`, in their own order). A card the save doesn't know (new since)
+ * goes after the card it normally follows. An id the page doesn't have right now is kept, so a card that is only
+ * sometimes there keeps its place.
  */
-export function layoutFor(saved: Layout | undefined, cards: CardSpec[], device: Device): Layout {
-  if (!saved) return defaultLayout(cards, device);
-  const zones = saved.map((z) => [...z]);
-  const known = new Set(zones.flat());
-  for (const c of cards) if (!known.has(c.id)) zones[device === "phone" ? 0 : c.zone].push(c.id);
-  return zones;
+export function orderFor(saved: string[][] | undefined, cards: string[]): string[] {
+  if (!saved) return cards;
+  const list = saved.length === 4 ? [...saved[0], ...readRows(saved[1], saved[2]), ...saved[3]] : saved.flat();
+  const order = [...new Set(list)];
+  cards.forEach((id, i) => {
+    if (!order.includes(id)) order.splice(i === 0 ? 0 : order.indexOf(cards[i - 1]) + 1, 0, id);
+  });
+  return order;
 }
 
-export const sameLayout = (a: Layout, b: Layout) => JSON.stringify(a) === JSON.stringify(b);
-
-const without = (layout: Layout, id: string) => layout.map((z) => z.filter((x) => x !== id));
-const zoneOf = (layout: Layout, id: string) => layout.findIndex((z) => z.includes(id));
-
-/** Puts `id` just before or after `target`, in the target's zone. */
-export function moveNextTo(layout: Layout, id: string, target: string, after: boolean): Layout {
-  if (id === target) return layout;
-  const next = without(layout, id);
-  const zone = zoneOf(next, target);
-  if (zone < 0) return layout;
-  next[zone].splice(next[zone].indexOf(target) + (after ? 1 : 0), 0, id);
-  return next;
+/** Which card sits in each slot. A slot is named after the card that is in it until the page is arranged. */
+export function seat(order: string[], cards: string[]): Map<string, string> {
+  const here = order.filter((id) => cards.includes(id));
+  return new Map(cards.map((slot, i) => [slot, here[i]]));
 }
 
-export function moveToZone(layout: Layout, id: string, zone: number): Layout {
-  const next = without(layout, id);
-  next[zone]?.push(id);
-  return next[zone] ? next : layout;
+/** Two cards trade places; nothing else moves. */
+export function swap(order: string[], a: string, b: string): string[] {
+  if (!order.includes(a) || !order.includes(b)) return order;
+  return order.map((id) => (id === a ? b : id === b ? a : id));
 }
 
-/**
- * Where an arrow button takes a card, or null when it can't go that way. Cards not on screen (another tab, nothing to
- * show) are stepped over. On desktop a full-width card also steps over the columns.
- */
-export function step(layout: Layout, id: string, direction: Direction, visible: ReadonlySet<string>): Layout | null {
-  const zone = zoneOf(layout, id);
-  if (zone < 0) return null;
-  const columns = layout.length === 4;
-  if (direction === "left") return columns && zone === 2 ? moveToZone(layout, id, 1) : null;
-  if (direction === "right") return columns && zone === 1 ? moveToZone(layout, id, 2) : null;
-  const shown = layout[zone].filter((x) => x === id || visible.has(x));
-  const neighbour = shown[shown.indexOf(id) + (direction === "up" ? -1 : 1)];
-  if (neighbour) return moveNextTo(layout, id, neighbour, direction === "down");
-  if (columns && direction === "down" && zone === 0) {
-    const next = without(layout, id);
-    next[3].unshift(id);
-    return next;
+const overlap = (a1: number, a2: number, b1: number, b2: number) => Math.min(a2, b2) - Math.max(a1, b1);
+
+/** The card an arrow trades places with: the nearest one on that side, as the cards sit on screen. Null at the edge. */
+export function neighbour(boxes: ReadonlyMap<string, Box>, id: string, direction: Direction): string | null {
+  const me = boxes.get(id);
+  if (!me) return null;
+  let best: { id: string; gap: number; shared: number } | null = null;
+  for (const [other, b] of boxes) {
+    if (other === id) continue;
+    const vertical = direction === "up" || direction === "down";
+    const gap = { up: me.top - b.bottom, down: b.top - me.bottom, left: me.left - b.right, right: b.left - me.right }[direction];
+    const shared = vertical ? overlap(me.left, me.right, b.left, b.right) : overlap(me.top, me.bottom, b.top, b.bottom);
+    if (gap < -1 || shared <= 1) continue;
+    if (!best || gap < best.gap - 1 || (gap <= best.gap + 1 && shared > best.shared)) best = { id: other, gap, shared };
   }
-  if (columns && direction === "up" && zone === 3) return moveToZone(layout, id, 0);
-  return null;
+  return best?.id ?? null;
 }

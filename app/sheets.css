@@ -1,0 +1,407 @@
+/* Sheets: a boarding-pass stub on top, torn from the form under it (approved: "Ticket", "Smooth", "Slow").
+   Parts: .sh (the sheet) > .sh-grab, .sh-head, .sh-tear, .sh-body, .sh-foot. Movement is in components/ui/sheet-motion.ts.
+   These rules are outside Tailwind's layers on purpose, so they win over the utility classes of what is placed in a sheet. */
+
+:root {
+  /* How slowly sheets move: 1 is quick, 4 is the pick. The only number to change. */
+  --sheet-speed: 4;
+}
+
+.sh {
+  --field: #e9eef3;
+  --panel: #eef2f6;
+  --stub-button: #24364a;
+  background: transparent;
+  transition:
+    scale calc(300ms * var(--sheet-speed)) cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate calc(300ms * var(--sheet-speed)) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dark .sh {
+  --field: #22303e;
+  --panel: #18222d;
+  --stub-button: var(--soft);
+}
+.sh-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--scrim);
+}
+/* The drawer library brings its own movement; ours replaces it. */
+.sh,
+.sh-scrim {
+  animation: none !important;
+}
+.sh[data-vaul-drawer]::after {
+  background: var(--surface) !important; /* what shows when a sheet is pulled up past its end */
+}
+.sh[data-ghost],
+.sh-scrim[data-ghost] {
+  pointer-events: none;
+}
+/* A sheet with a question on top of it steps back a little. */
+.sh[data-under] {
+  scale: 0.97;
+}
+.sh[data-vaul-drawer][data-under] {
+  scale: 0.95;
+  translate: 0 -10px;
+}
+
+/* A view with its own edit form over it: hidden once the form has faded in, back at once when the form goes. */
+.sh[data-covered] {
+  visibility: hidden;
+  transition: visibility 0s calc(230ms * var(--sheet-speed));
+}
+.sh-scrim[data-over] {
+  background: transparent;
+}
+
+/* ---- The stub ---- */
+.sh-grab {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 3;
+  width: 36px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--line-strong);
+  opacity: 0.55;
+  translate: -50% 0;
+}
+.sh-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 26px 20px 20px;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: var(--board);
+  color: #fff;
+  --notch: radial-gradient(circle 11px at 0 100%, #0000 97%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 100%, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  -webkit-mask: var(--notch);
+  mask: var(--notch);
+}
+.sh-head::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  bottom: 0;
+  left: 18px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #8494a6 0 7px, transparent 7px 14px);
+}
+.sh-head h2 {
+  color: #fff;
+  font-size: 23px;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.sh-head p {
+  color: #b6c3d1;
+}
+.sh-head .sh-eye {
+  margin-bottom: 4px;
+  color: var(--board-digit);
+  font: 700 11px/1.3 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sh-head button {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 0 8px;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--stub-button);
+  color: #fff;
+}
+.sh-head button::after {
+  content: ""; /* 40px to look at, 44px to tap */
+  position: absolute;
+  inset: -2px;
+}
+@media (hover: hover) {
+  .sh-head button:hover {
+    background: color-mix(in srgb, var(--stub-button) 82%, #fff);
+  }
+}
+.sh-head :focus-visible {
+  outline-color: #7aa5c4;
+}
+/* The matching notches of the form. On a strip of its own, so the part that scrolls needs no mask. */
+.sh-tear {
+  flex: none;
+  height: 13px;
+  margin-block: -1px; /* each part overlaps the next: a centred or moving sheet can sit on half a pixel */
+  background: var(--surface);
+  --notch: radial-gradient(circle 11px at 0 0, #0000 97%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 0, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  -webkit-mask: var(--notch);
+  mask: var(--notch);
+}
+
+/* ---- The form: each group is a soft panel ---- */
+.sh-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 7px 12px 19px;
+  background: var(--surface);
+}
+.sh-body .form-group,
+.sh-body > form:not(:has(.form-group)) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 14px;
+  border-radius: calc(22px * var(--rs, 1));
+  background: var(--panel);
+}
+.sh-body .form-group + .form-group {
+  margin-top: 0;
+  padding-top: 14px;
+}
+.sh-body > form:not(:has(.form-group)) {
+  gap: 16px;
+}
+.sh-body > form:not(:has(.form-group)) > * {
+  margin-block: 0;
+}
+html:not(.dark) .sh-body :is(.form-group, .sh-body > form:not(:has(.form-group))) {
+  --field: #fff;
+}
+.sh-body .form-group::before {
+  display: none;
+}
+.sh-body > form:has(.form-group),
+.sh-body > div:has(> .form-group) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sh-body > form:has(.form-group) > *,
+.sh-body > div:has(> .form-group) > * {
+  margin-block: 0;
+}
+.sh .form-group-title {
+  font-size: 16px;
+}
+.sh .form-group-title svg {
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--board);
+  color: var(--board-digit);
+}
+.sh-body .field-label,
+.sh-body small {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Fields are filled; an outline appears only on focus or when something is wrong. */
+.sh :is(input:not([type="checkbox"], [type="file"], [type="range"]), select, textarea) {
+  border-color: transparent;
+  background-color: var(--field);
+  transition:
+    border-color 160ms,
+    box-shadow 160ms;
+}
+.sh :is(input:not([type="checkbox"], [type="file"], [type="range"]), select, textarea)[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.sh :is(input:not([type="checkbox"], [type="file"], [type="range"]), select, textarea):focus {
+  border-color: var(--teal);
+  outline: 2px solid transparent; /* shown by high-contrast modes */
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 22%, transparent);
+}
+.sh-body select {
+  padding-right: 4px;
+  padding-left: 12px;
+}
+.sh-body .bg-surface-2:not([role="radiogroup"]) {
+  background-color: var(--field);
+}
+.sh .sh-amount {
+  min-height: 76px;
+  font-size: 44px;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.sh-body .grid-cols-3,
+.sh-body [class*="grid-cols-["] {
+  gap: 8px;
+}
+@media (max-width: 767px) {
+  /* Two date-and-time boxes do not fit side by side on a phone. */
+  .sh-body .grid-cols-2:has(input[type="datetime-local"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tick boxes: the tick grows in. */
+.sh-body input[type="checkbox"]:not(.appearance-none) {
+  appearance: none;
+  display: inline-grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 2px var(--muted);
+  transition:
+    background-color 160ms,
+    box-shadow 160ms;
+}
+.sh-body input[type="checkbox"]:not(.appearance-none)::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: var(--teal-ink);
+  clip-path: polygon(14% 47%, 38% 71%, 86% 19%, 96% 30%, 39% 92%, 4% 58%);
+  scale: 0;
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sh-body input[type="checkbox"]:not(.appearance-none):checked {
+  background: var(--teal);
+  box-shadow: none;
+}
+.sh-body input[type="checkbox"]:not(.appearance-none):checked::before {
+  scale: 1;
+}
+
+/* One of a few: the pill slides to the choice (components/ui/segmented.tsx). Pages keep their own look. */
+.seg-thumb {
+  display: none;
+}
+.sh [role="radiogroup"]:has(.seg-thumb) {
+  isolation: isolate;
+  background: var(--field);
+}
+.sh [role="radio"]:has(.seg-thumb) {
+  position: relative;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ground);
+}
+.sh .seg-thumb {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 99px;
+  background: var(--ink);
+}
+/* Any of several: the chip fills and gives a small beat. */
+@keyframes chip-beat {
+  50% {
+    scale: 1.04;
+  }
+}
+.sh .chip {
+  background: var(--field);
+}
+.sh .chip[aria-pressed="true"] {
+  background: var(--teal);
+  color: var(--teal-ink);
+  box-shadow: none;
+  animation: chip-beat 180ms ease-out;
+}
+
+/* ---- The foot: no line, one wide main button, a quiet Cancel ---- */
+.sh-foot {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin-top: -1px;
+  padding: 10px 14px calc(env(safe-area-inset-bottom) + 14px);
+  background: var(--surface);
+  box-shadow: 0 -14px 18px -8px var(--surface);
+}
+.sh-foot button.ring-2 {
+  background: var(--soft);
+  box-shadow: none;
+}
+.sh-foot .justify-end {
+  justify-content: stretch;
+}
+.sh-foot .justify-end > button {
+  flex: 1;
+  min-height: 52px;
+  font-size: 16px;
+}
+.sh-foot input.appearance-none::before {
+  transition:
+    left 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 160ms;
+}
+.sh-foot label:active input.appearance-none::before {
+  width: 30px;
+}
+.sh-foot label:active input.appearance-none:checked::before {
+  left: 19px;
+}
+
+/* Saved: the label gives way to a tick that draws itself. */
+.save-tick {
+  position: absolute;
+  inset: 0;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  opacity: 0;
+}
+.save-tick path {
+  stroke-dasharray: 1;
+}
+.save-label {
+  transition: opacity 120ms;
+}
+@keyframes draw-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+[data-saved] > .save-label {
+  opacity: 0;
+}
+[data-saved] > .save-tick {
+  opacity: 1;
+}
+[data-saved] > .save-tick path {
+  animation: draw-tick 240ms ease-out both;
+}
+
+/* ---- Sheets that are a list ---- */
+.sh-body > ul > li.border-t {
+  margin-bottom: 6px;
+  border-top: 0;
+}
+.sh-body > ul > li.border-t > a,
+.sh-body > ul > li.border-t:not(:has(> a)) {
+  padding-inline: 12px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh,
+  .sh *,
+  .sh *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

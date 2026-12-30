@@ -119,7 +119,7 @@ export function TripSwitcher({ mode, children, className }: { mode: "menu" | "sh
           <button type="button" className={className} aria-label="Switch trip" onClick={() => setSheetOpen(true)}>
             {face}
           </button>
-          <Sheet open={sheetOpen} onOpenChange={setSheetOpen} title="Your trips">
+          <Sheet open={sheetOpen} onOpenChange={setSheetOpen} title="Your trips" eyebrow="Trips">
             {rows(({ onPick, children: c }) => (
               <button
                 type="button"
@@ -164,7 +164,7 @@ export function NewTripSheet({ open, onOpenChange }: { open: boolean; onOpenChan
     );
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="New trip" description="Your other trips stay exactly as they are.">
+    <Sheet open={open} onOpenChange={onOpenChange} title="New trip" eyebrow="Trips" description="Your other trips stay exactly as they are.">
       <form
         className="space-y-3 pb-2"
         onSubmit={(e) => {
@@ -195,7 +195,7 @@ export function NewTripSheet({ open, onOpenChange }: { open: boolean; onOpenChan
 function ArchivedSheet({ open, onOpenChange, trips, onOpenTrip }: { open: boolean; onOpenChange: (o: boolean) => void; trips: TripListItem[]; onOpenTrip: (id: string) => void }) {
   const archive = useArchiveTrip();
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Archived trips" description="Finished trips are read only. Restore puts one back in your list.">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Archived trips" eyebrow="Trips" description="Finished trips are read only. Restore puts one back in your list.">
       <ul className="pb-2">
         {trips.map((t) => (
           <li key={t.id} className="flex min-h-14 items-center gap-2.5 border-t border-border first:border-t-0">

@@ -71,6 +71,7 @@ export function PackingSheet({
       open={sheet.open}
       onOpenChange={sheet.setOpen}
       title={sheet.row ? "Edit item" : "Add packing item"}
+      eyebrow="Pack"
       mode={sheet.mode}
       onSubmit={onSubmit}
       keepAdding={{ value: keepAdding, onChange: setKeepAdding }}

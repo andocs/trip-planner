@@ -1,6 +1,6 @@
 "use client";
 
-import { Board, type BoardCard } from "@/components/arrange/arrange";
+import { Board, type BoardCard, type Slot } from "@/components/arrange/arrange";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { use, type ReactNode } from "react";
@@ -145,8 +145,6 @@ type Tab = "trip" | "money" | "prep";
 
 /**
  * How Home arranges its parts: the two-up layout or today's two columns. A part that isn't passed leaves no space.
- * `nextUp`, `reminders` and `stops` are functions because today's layout puts the class on the card itself (the phone
- * sheet styles its direct `section` children).
  */
 export function HomeLayout({
   only,
@@ -172,9 +170,9 @@ export function HomeLayout({
   banner?: ReactNode;
   money: ReactNode;
   segmented?: ReactNode;
-  nextUp?: (className?: string) => ReactNode;
-  reminders?: (className?: string) => ReactNode;
-  stops?: (className?: string) => ReactNode;
+  nextUp?: ReactNode;
+  reminders?: ReactNode;
+  stops?: ReactNode;
   owes?: ReactNode;
   readiness?: ReactNode;
   planned?: ReactNode;
@@ -186,81 +184,73 @@ export function HomeLayout({
   const ownTitle = look.hero !== "current";
 
   // The movable cards, in the phone's reading order, with the desktop column each starts in.
-  const card = (id: string, label: string, zone: 0 | 1 | 2 | 3, node: ReactNode, tab: Tab): BoardCard[] =>
-    node ? [{ id, label, zone, node, phoneHidden: !!only(tab) }] : [];
-  const arrangeable = (page: ReactNode) => (
+  const card = (id: string, label: string, node: ReactNode, tab: Tab): BoardCard[] =>
+    node ? [{ id, label, node, hidden: only(tab) ? "phone" : undefined }] : [];
+  /** `page` is a layout with a slot per card; `above` and `below` are where the phone's tabs go around the first slot. */
+  const arrangeable = (page: (slot: Slot, above: ReactNode, below: ReactNode) => ReactNode) => (
     <Board
       name="home"
       cards={[
         // Money sits above the tabs, so it shows on each of them.
-        ...(money ? [{ id: "money", label: "Budget", zone: 1 as const, node: money }] : []),
-        ...card("next", "Next up", 0, nextUp?.(), "trip"),
-        ...card("reminders", "Reminders", 2, reminders?.(), "prep"),
-        ...card("stops", "Stops", 3, stops?.(), "trip"),
-        ...card("owes", "Who owes whom", 2, owes, "money"),
-        ...card("ready", "Getting ready", 1, readiness, "prep"),
-        ...card("planned", "Planned vs spent", 1, planned, "money"),
-        ...card("donut", "Where the money went", 2, donut, "money"),
+        ...(money ? [{ id: "money", label: "Budget", node: money }] : []),
+        ...card("next", "Next up", nextUp, "trip"),
+        ...card("reminders", "Reminders", reminders, "prep"),
+        ...card("stops", "Stops", stops, "trip"),
+        ...card("owes", "Who owes whom", owes, "money"),
+        ...card("ready", "Getting ready", readiness, "prep"),
+        ...card("planned", "Planned vs spent", planned, "money"),
+        ...card("donut", "Where the money went", donut, "money"),
       ]}
-      top={
-        <>
-          {hero}
-          {!ownTitle && <div className="lg:hidden">{title}</div>}
-          {banner}
-          {segmented}
-        </>
-      }
-      bottom={quickAdd}
+      desktopOrder={["next", "money", "reminders", "planned", "donut", "ready", "owes", "stops"]}
     >
-      {page}
+      {(slot, cardIn) => {
+        // A card that belongs to a tab stays under the tabs, also when it was moved to the first place.
+        const first = cardIn("money");
+        const tabsFirst = !!first && first !== "money";
+        return page(slot, tabsFirst && segmented, !tabsFirst && segmented);
+      }}
     </Board>
   );
 
   if (look.layout === "twoup") {
     // Written in the phone's reading order; `lg:order-*` places the pairs on desktop.
-    return arrangeable(
+    return arrangeable((slot, above, below) => (
       <div className="lk-twoup flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:gap-4">
         <div className="min-w-0 lg:order-1 lg:col-span-2">{hero}</div>
         {!ownTitle && <div className="lg:hidden">{title}</div>}
         <div className="empty:hidden lg:order-2 lg:col-span-2">{banner}</div>
-        <div className="lk-money min-w-0 lg:order-4 lg:self-start">{money}</div>
-        {segmented}
-        <div className={cn("min-w-0 empty:hidden lg:order-3 lg:col-span-2", only("trip"))}>{nextUp?.()}</div>
-        <div className={cn("lk-reminders min-w-0 empty:hidden lg:order-5 [&>section]:h-full", only("prep"))}>
-          {reminders?.()}
-        </div>
-        <div className={cn("min-w-0 empty:hidden lg:order-10 lg:col-span-2", only("trip"))}>{stops?.()}</div>
-        <div className={cn("min-w-0 empty:hidden lg:order-9 lg:self-start", only("money"))}>{owes}</div>
-        <div className={cn("min-w-0 empty:hidden lg:order-8 [&>section]:h-full", only("prep"))}>{readiness}</div>
-        <div className={cn("min-w-0 empty:hidden lg:order-6 [&>section]:h-full", only("money"))}>{planned}</div>
-        <div className={cn("min-w-0 empty:hidden lg:order-7 [&>section]:h-full", only("money"))}>{donut}</div>
+        {above}
+        {slot("money", "lk-money min-w-0 lg:order-4 lg:self-start")}
+        {below}
+        {slot("next", "min-w-0 empty:hidden lg:order-3 lg:col-span-2")}
+        {slot("reminders", "lk-reminders min-w-0 empty:hidden lg:order-5 [&>section]:h-full")}
+        {slot("stops", "min-w-0 empty:hidden lg:order-10 lg:col-span-2")}
+        {slot("owes", "min-w-0 empty:hidden lg:order-9 lg:self-start")}
+        {slot("ready", "min-w-0 empty:hidden lg:order-8 [&>section]:h-full")}
+        {slot("planned", "min-w-0 empty:hidden lg:order-6 [&>section]:h-full")}
+        {slot("donut", "min-w-0 empty:hidden lg:order-7 [&>section]:h-full")}
         {quickAdd}
-      </div>,
-    );
+      </div>
+    ));
   }
 
   if (look.layout !== "current") {
     // Three-up, Right Rail, Four-up, Overlap: the phone's reading order; app/looks/home.css places them on desktop.
-    return arrangeable(
+    return arrangeable((slot, above, below) => (
       <div className={`lk-grid lk-${look.layout} flex flex-col gap-3.5 lg:grid lg:gap-4`}>
         <div className="lk-s-hero min-w-0">{hero}</div>
         {!ownTitle && <div className="lg:hidden">{title}</div>}
         <div className="lk-s-banner empty:hidden">{banner}</div>
-        <div className="lk-money min-w-0">{money}</div>
-        {segmented}
-        <div className={cn("lk-s-next empty:hidden", only("trip"))}>{nextUp?.()}</div>
-        <div className={cn("lk-s-reminders empty:hidden", only("prep"))}>{reminders?.()}</div>
-        <div className={cn("lk-s-stops empty:hidden", only("trip"))}>{stops?.()}</div>
-        <div className={cn("lk-s-owes empty:hidden", only("money"))}>{owes}</div>
-        <div className={cn("lk-s-ready empty:hidden", only("prep"))}>{readiness}</div>
-        <div className={cn("lk-s-planned empty:hidden", only("money"))}>{planned}</div>
-        <div className={cn("lk-s-donut empty:hidden", only("money"))}>{donut}</div>
+        {above}
+        {slot("money", "lk-money min-w-0")}
+        {below}
+        {["next", "reminders", "stops", "owes", "ready", "planned", "donut"].map((id) => slot(id, `lk-s-${id} empty:hidden`))}
         {quickAdd}
-      </div>,
-    );
+      </div>
+    ));
   }
 
-  return arrangeable(
+  return arrangeable((slot, above, below) => (
     <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
       {/*
         Desktop: two independent columns (map and charts on the left, numbers and lists on the right), so a tall column
@@ -269,31 +259,32 @@ export function HomeLayout({
       */}
       <div className="contents lg:col-span-8 lg:block lg:space-y-4">
         <div className="order-1 min-w-0">{hero}</div>
-        <div className={cn("order-3 min-w-0 empty:hidden", only("money"))}>{planned}</div>
-        <div className={cn("order-4 min-w-0 empty:hidden", only("money"))}>{donut}</div>
-        <div className={cn("order-6 min-w-0 empty:hidden", only("money"))}>{owes}</div>
+        {slot("planned", "order-3 min-w-0 empty:hidden")}
+        {slot("donut", "order-4 min-w-0 empty:hidden")}
+        {slot("owes", "order-6 min-w-0 empty:hidden")}
       </div>
 
       <div className="contents lg:col-span-4 lg:block lg:space-y-4">
         {/* Phone: the sheet over the map (a postcard has its own strip there, so nothing overlaps it). Desktop: the top of the right column. */}
         <div
           className={cn(
-            "relative z-10 order-2 space-y-3.5 lg:space-y-4",
+            "relative z-10 order-2 flex flex-col gap-3.5 lg:gap-4",
             !ownTitle &&
-              "-mx-4 -mt-[2.625rem] rounded-t-[calc(28px*var(--rs,1))] bg-surface px-4 pt-5 pb-6 shadow-[var(--shadow-sheet)] lg:mx-0 lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none [&>section]:bg-surface-2 [&>section]:shadow-none lg:[&>section]:bg-surface lg:[&>section]:shadow-card",
+              "-mx-4 -mt-[2.625rem] rounded-t-[calc(28px*var(--rs,1))] bg-surface px-4 pt-5 pb-6 shadow-[var(--shadow-sheet)] lg:mx-0 lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none [&>*>section]:bg-surface-2 [&>*>section]:shadow-none lg:[&>*>section]:bg-surface lg:[&>*>section]:shadow-card",
           )}
         >
           {!ownTitle && <div className="lg:hidden">{title}</div>}
           {banner}
-          {money}
-          {segmented}
-          {nextUp?.(only("trip"))}
-          {reminders?.(only("prep"))}
-          {stops?.(only("trip"))}
+          {above}
+          {slot("money", "min-w-0 empty:hidden")}
+          {below}
+          {slot("next", "min-w-0 empty:hidden")}
+          {slot("reminders", "min-w-0 empty:hidden")}
+          {slot("stops", "min-w-0 empty:hidden")}
         </div>
-        <div className={cn("order-5 min-w-0 empty:hidden", only("prep"))}>{readiness}</div>
+        {slot("ready", "order-5 min-w-0 empty:hidden")}
       </div>
       {quickAdd}
-    </div>,
-  );
+    </div>
+  ));
 }

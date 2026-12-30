@@ -1,40 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { defaultLayout, layoutFor, moveNextTo, parseArrange, step, type CardSpec } from "./arrange";
+import { neighbour, orderFor, parseArrange, seat, swap } from "./arrange";
 
-const cards: CardSpec[] = [
-  { id: "a", zone: 0 },
-  { id: "b", zone: 1 },
-  { id: "c", zone: 2 },
-  { id: "d", zone: 2 },
-];
-const all = new Set(["a", "b", "c", "d"]);
+const cards = ["a", "b", "c", "d"];
 
 describe("arrange", () => {
-  it("has one zone on a phone and four on a desktop", () => {
-    expect(defaultLayout(cards, "phone")).toEqual([["a", "b", "c", "d"]]);
-    expect(defaultLayout(cards, "desktop")).toEqual([["a"], ["b"], ["c", "d"], []]);
+  it("keeps the page's own order until something is saved", () => {
+    expect(orderFor(undefined, cards)).toEqual(cards);
+    expect([...seat(cards, cards)]).toEqual([["a", "a"], ["b", "b"], ["c", "c"], ["d", "d"]]);
   });
 
-  it("keeps a saved order, adds new cards and remembers absent ones", () => {
-    expect(layoutFor([["c", "gone", "a"]], cards, "phone")).toEqual([["c", "gone", "a", "b", "d"]]);
+  it("keeps a saved order, adds new cards after the one they follow, and remembers absent ones", () => {
+    const order = orderFor([["c", "gone", "a"]], cards);
+    expect(order).toEqual(["c", "d", "gone", "a", "b"]);
+    // The absent card leaves no empty slot.
+    expect([...seat(order, cards).values()]).toEqual(["c", "d", "a", "b"]);
   });
 
-  it("moves by arrows, stepping over cards that are not on screen", () => {
-    expect(step([["a", "b", "c"]], "c", "up", new Set(["a", "c"]))).toEqual([["c", "a", "b"]]);
-    expect(step([["a", "b"]], "a", "up", all)).toBeNull();
-    const desk = defaultLayout(cards, "desktop");
-    expect(step(desk, "b", "right", all)).toEqual([["a"], [], ["c", "d", "b"], []]);
-    expect(step(desk, "b", "left", all)).toBeNull();
-    expect(step(desk, "a", "down", all)).toEqual([[], ["b"], ["c", "d"], ["a"]]);
-    expect(step([[], [], [], ["a"]], "a", "up", all)).toEqual([["a"], [], [], []]);
+  it("reads an older desktop save (four zones) row by row", () => {
+    expect(orderFor([["a"], ["b"], ["d", "c"], []], cards)).toEqual(["a", "b", "d", "c"]);
   });
 
-  it("moves next to another card", () => {
-    expect(moveNextTo([["a", "b", "c"]], "a", "c", true)).toEqual([["b", "c", "a"]]);
+  it("trades two cards and moves nothing else", () => {
+    expect(swap(cards, "a", "d")).toEqual(["d", "b", "c", "a"]);
+    expect(swap(cards, "a", "nope")).toEqual(cards);
+  });
+
+  it("finds the card beside another one on screen", () => {
+    // a across the top; b and c side by side; d under c.
+    const boxes = new Map([
+      ["a", { left: 0, top: 0, right: 200, bottom: 50 }],
+      ["b", { left: 0, top: 60, right: 95, bottom: 200 }],
+      ["c", { left: 105, top: 60, right: 200, bottom: 120 }],
+      ["d", { left: 105, top: 130, right: 200, bottom: 200 }],
+    ]);
+    expect(neighbour(boxes, "b", "right")).toBe("d");
+    expect(neighbour(boxes, "c", "left")).toBe("b");
+    expect(neighbour(boxes, "d", "up")).toBe("c");
+    expect(neighbour(boxes, "b", "up")).toBe("a");
+    expect(neighbour(boxes, "a", "up")).toBeNull();
+    expect(neighbour(boxes, "a", "right")).toBeNull();
+    expect(neighbour(boxes, "b", "down")).toBeNull();
   });
 
   it("ignores junk", () => {
-    expect(parseArrange({ spend: { phone: [["a"]], desktop: [["a"]] }, x: { phone: "no" }, y: null })).toEqual({ spend: { phone: [["a"]] } });
+    expect(parseArrange({ spend: { phone: [["a"]], desktop: [["a"], ["b"]] }, x: { phone: "no" }, y: null })).toEqual({ spend: { phone: [["a"]] } });
+    expect(parseArrange({ spend: { desktop: [["a", "b"]] } })).toEqual({ spend: { desktop: [["a", "b"]] } });
     for (const junk of [null, 1, "x", [], { a: { phone: [[1]] } }]) expect(parseArrange(junk)).toEqual({});
   });
 });

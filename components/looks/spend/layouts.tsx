@@ -8,11 +8,8 @@ export function SpendLayoutVariant({
   view,
   setView,
   header,
-  tiles,
-  log,
-  categories,
-  balance,
-  settle,
+  slot,
+  tabsFirst,
 }: SpendParts & {
   layout: "threecol" | "stacked" | "settlefirst" | "tabs";
   view: SpendView;
@@ -20,8 +17,8 @@ export function SpendLayoutVariant({
 }) {
   const money = (
     <div className="min-w-0 space-y-4">
-      {balance}
-      {settle}
+      {slot("balance", "empty:hidden")}
+      {slot("settle", "empty:hidden")}
     </div>
   );
 
@@ -29,10 +26,10 @@ export function SpendLayoutVariant({
     return (
       <div className="space-y-4">
         {header}
-        {tiles}
+        {slot("tiles")}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] xl:items-start [&>*]:min-w-0">
-          <div>{log}</div>
-          <div>{categories}</div>
+          {slot("expenses")}
+          {slot("categories")}
           {money}
         </div>
       </div>
@@ -42,11 +39,11 @@ export function SpendLayoutVariant({
     return (
       <div className="space-y-4">
         {header}
-        {tiles}
-        {log}
-        {categories}
-        {balance}
-        {settle}
+        {slot("tiles")}
+        {slot("expenses")}
+        {slot("categories")}
+        {slot("balance")}
+        {slot("settle")}
       </div>
     );
 
@@ -55,26 +52,29 @@ export function SpendLayoutVariant({
       <div className="space-y-4">
         {header}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
-          <div>{balance}</div>
-          <div>{settle}</div>
+          {slot("balance")}
+          {slot("settle")}
         </div>
-        {tiles}
+        {slot("tiles")}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start [&>*]:min-w-0">
-          <div>{log}</div>
-          <div>{categories}</div>
+          {slot("expenses")}
+          {slot("categories")}
         </div>
       </div>
     );
 
+  const tabs = <SpendSwitcher view={view} setView={setView} className="flex w-full lg:w-max" />;
   return (
     <div className="space-y-4">
       {header}
-      {tiles}
-      <SpendSwitcher view={view} setView={setView} className="flex w-full lg:w-max" />
-      {/* Hidden, not unmounted: the log keeps its filters when you come back to it. */}
-      <div className={view === "log" ? "min-w-0" : "hidden"}>{log}</div>
-      <div className={view === "categories" ? "min-w-0" : "hidden"}>{categories}</div>
-      <div className={view === "settle" ? "min-w-0" : "hidden"}>{money}</div>
+      {tabsFirst && tabs}
+      {slot("tiles")}
+      {!tabsFirst && tabs}
+      {/* The cards of the other tabs are hidden, not unmounted: the log keeps its filters when you come back to it. */}
+      {slot("expenses", "min-w-0")}
+      {slot("categories", "min-w-0")}
+      {slot("balance", "min-w-0")}
+      {slot("settle", "min-w-0")}
     </div>
   );
 }

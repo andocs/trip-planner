@@ -2,6 +2,7 @@
 
 import { BedDouble, ImageOff, Images } from "lucide-react";
 import type { ReactNode } from "react";
+import { PhotoCredit } from "@/components/photos/photo-credit";
 import { PhotoImg } from "@/components/photos/photo-img";
 import { creditText, sourceLabel } from "@/lib/photos/shared";
 import type { ImageRow } from "@/lib/queries/images";
@@ -78,7 +79,9 @@ export function PhotoStayCard({
         <div className="pointer-events-auto w-fit empty:hidden">{footer}</div>
         {cover && (
           <p className="flex items-center gap-2 text-[11px]">
-            <span className="min-w-0 truncate">{creditText(cover) ?? sourceLabel(cover)}</span>
+            <PhotoCredit src={urlOf(cover)} className="min-w-0 px-2 py-0.5 text-[11px]">
+              <span className="truncate">{creditText(cover) ?? sourceLabel(cover)}</span>
+            </PhotoCredit>
             {images.length > 1 && (
               <span className="inline-flex shrink-0 items-center gap-1">
                 <Images className="size-3" aria-hidden />

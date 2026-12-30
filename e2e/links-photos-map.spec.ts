@@ -499,6 +499,7 @@ test("a stay's view: dates, total, a hidden confirmation number you can show, an
 });
 
 test("a card dips as one piece when pressed", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   const fake = createFakeSupabase({ withSeed: true });
   await fake.install(page);
   await page.goto("/places?cat=sight");

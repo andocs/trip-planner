@@ -53,6 +53,8 @@ export function TravelerSheet({ sheet, sort }: { sheet: ReturnType<typeof useShe
       open={sheet.open}
       onOpenChange={sheet.setOpen}
       title={sheet.row ? "Edit traveler" : "Add traveler"}
+      eyebrow="Settings"
+      side
       mode={sheet.mode}
       onSubmit={onSubmit}
       onDelete={
@@ -116,6 +118,7 @@ export function TravelerSheet({ sheet, sort }: { sheet: ReturnType<typeof useShe
       {askRemove && guest && sheet.row && (
         <ConfirmSheet
           title={`Remove ${sheet.row.name}'s access?`}
+          eyebrow="Settings"
           description="They are signed out of the trip and can only return with a new invite link. This can't be undone. They stay a traveler, so their expenses are kept."
           confirmLabel="Remove access"
           onClose={() => setAskRemove(false)}

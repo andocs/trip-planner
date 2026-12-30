@@ -72,6 +72,8 @@ export type IdeaModalProps = {
   onCreate?: (payload: IdeaPayload, done: () => void) => void;
   pending?: boolean;
   submitLabel?: string;
+  /** Edit mode: the view of this place is open under the form. */
+  over?: boolean;
   /** Shown above the fields (e.g. what is kept from Google). */
   note?: string;
   /** Add mode only: open on "Paste a list" instead of "One place". */
@@ -94,7 +96,7 @@ export type IdeaModalProps = {
  * sights. Everything is short inputs, chips and switches. It never calls Google: a name or area that came from a
  * saved Google result is only prefilled. Used from the Places board (add and edit) and from Discover.
  */
-export function IdeaModal({ kind: startKind, idea, prefill, cities, onClose, onCreate, pending, submitLabel, note, startMode, stay }: IdeaModalProps) {
+export function IdeaModal({ kind: startKind, idea, prefill, cities, onClose, onCreate, pending, submitLabel, note, startMode, stay, over }: IdeaModalProps) {
   const [kind, setKindRaw] = useState<IdeaKind>(stay ? "stay" : (idea?.kind ?? startKind));
   // Photos added before the place is saved need an id to belong to: made up front, used when it is saved.
   const [draftId, setDraftId] = useState(() => newId());
@@ -162,8 +164,10 @@ export function IdeaModal({ kind: startKind, idea, prefill, cities, onClose, onC
     <Sheet
       open
       side
+      over={over}
       onOpenChange={(o) => !o && cancel()}
       title={stay ? (editing ? "Edit stay" : "Add stay") : editing ? `Edit ${KIND_LABEL[kind].toLowerCase()}` : "Add place"}
+      eyebrow={stay ? "Stays" : "Places"}
       description={idea?.name}
       badge={
         idea && !stay ? (

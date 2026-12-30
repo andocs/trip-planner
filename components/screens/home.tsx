@@ -81,9 +81,9 @@ function Home() {
             className="flex w-full lg:hidden"
           />
         }
-        nextUp={(className) => <NextUp budget={budget} className={className} />}
-        reminders={(className) => <HomeReminders className={className} />}
-        stops={(className) => <HomeStops className={className} />}
+        nextUp={<NextUp budget={budget} />}
+        reminders={<HomeReminders />}
+        stops={<HomeStops />}
         owes={<HomeOwes budget={budget} />}
         readiness={<HomeReadiness />}
         planned={<PlannedVsSpentCard budget={budget} />}
